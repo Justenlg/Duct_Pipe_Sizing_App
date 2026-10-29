@@ -1,0 +1,8 @@
+{
+  "name": "EndyCalc - HVAC Duct \u0026 Piping Network Loss Sizer \u0026 BOQ Generator",
+  "description": "Professional engineering calculation suite for HVAC ductwork (ASHRAE equal friction, fittings, VCD, fire dampers) and hydronic piping (Darcy-Weisbach water up to 100°C) with automated Bill of Quantities and CSV/PDF material schedules.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

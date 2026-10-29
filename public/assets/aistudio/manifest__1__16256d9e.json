@@ -1,0 +1,30 @@
+{
+  "background_color": "#1e2b51",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "EndyFlowCalc_HVAC_&amp;_Hydronic_Sizer",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "EndyFlowCalc",
+  "start_url": "https://festusani.ai.studio/",
+  "theme_color": "#2d4f5e",
+  "icons": [
+    {
+      "src": "https://ais-dev-g3z2l7tydsezfhqvwbnt6e-120844750199.europe-west1.run.app/favicon.ico",
+      "type": "image/x-icon",
+      "isSquare": false,
+      "isPng": false,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 0,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    }
+  ],
+  "id": "EndyFlowCalc_HVAC_&amp;_Hydronic_Sizer",
+  "lang": "en",
+  "categories": [
+    "utilities"
+  ]
+}

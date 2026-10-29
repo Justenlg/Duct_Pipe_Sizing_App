@@ -1,0 +1,1533 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useMemo, useRef } from 'react';
+import {
+  UnitSystem,
+  DuctSection,
+  PipeSection,
+  ProjectSettings,
+  ReportApprovalBlock,
+  ReportOutputOptions,
+} from '../types/hvac';
+import {
+  generateBoqItems,
+  exportBoqToCsv,
+  exportSchedulesToCsv,
+  exportReportToPdf,
+  DEFAULT_APPROVAL_BLOCK,
+  DEFAULT_REPORT_OPTIONS,
+} from '../utils/exportBoq';
+import { Units } from '../utils/fluidMechanics';
+import {
+  FileDown,
+  FileSpreadsheet,
+  Printer,
+  Upload,
+  CheckCircle2,
+  Sliders,
+  Building,
+  UserCheck,
+  Eye,
+  Trash2,
+  Image as ImageIcon,
+  Check,
+  RotateCcw,
+  Tag,
+} from 'lucide-react';
+
+interface BoqReportTabProps {
+  unitSystem: UnitSystem;
+  ductSections: DuctSection[];
+  pipeSections: PipeSection[];
+  settings: ProjectSettings;
+  onUpdateSettings: (settings: ProjectSettings) => void;
+}
+
+export const BoqReportTab: React.FC<BoqReportTabProps> = ({
+  ductSections,
+  pipeSections,
+  settings,
+  onUpdateSettings,
+}) => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [showCostSettingsModal, setShowCostSettingsModal] = useState(false);
+  const [showReportConfigModal, setShowReportConfigModal] = useState(false);
+  const [logoUploadError, setLogoUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Ensure approval and reportOptions exist
+  const approval: ReportApprovalBlock = settings.approval || DEFAULT_APPROVAL_BLOCK;
+  const reportOptions: ReportOutputOptions = settings.reportOptions || DEFAULT_REPORT_OPTIONS;
+
+  // Generate consolidated BOQ
+  const boqItems = useMemo(() => {
+    return generateBoqItems(ductSections, pipeSections, settings);
+  }, [ductSections, pipeSections, settings]);
+
+  // Filtered BOQ items
+  const filteredItems = useMemo(() => {
+    return boqItems.filter((item) => {
+      const matchesCat = selectedCategory === 'All' || item.category === selectedCategory;
+      const matchesSearch =
+        item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.specification.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.itemCode.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesCat && matchesSearch;
+    });
+  }, [boqItems, selectedCategory, searchQuery]);
+
+  // Totals
+  const totalCost = boqItems.reduce((acc, i) => acc + i.totalCost, 0);
+  const totalDuctWeightKg = ductSections.reduce((acc, s) => acc + s.sheetWeightKg, 0);
+  const totalPipeLengthM = pipeSections.reduce((acc, s) => acc + s.lengthM, 0);
+  const totalDuctLengthM = ductSections.reduce((acc, s) => acc + s.lengthM, 0);
+  const totalDuctStaticPa = ductSections.reduce((acc, s) => acc + s.totalPressureDropPa, 0);
+  const totalPipeHeadM = pipeSections.reduce((acc, s) => acc + s.totalHeadLossM, 0);
+
+  const categories = [
+    'All',
+    'Ductwork',
+    'Duct Fittings',
+    'Piping',
+    'Pipe Fittings & Valves',
+    'Insulation & Accessories',
+  ];
+
+  // Section toggle handler
+  const handleToggleOption = (key: keyof ReportOutputOptions) => {
+    const updatedOptions: ReportOutputOptions = {
+      ...reportOptions,
+      [key]: !reportOptions[key],
+    };
+    onUpdateSettings({
+      ...settings,
+      reportOptions: updatedOptions,
+    });
+  };
+
+  // Signatory update handler
+  const handleUpdateSignatory = (
+    role: 'preparedBy' | 'checkedBy' | 'approvedBy',
+    field: string,
+    value: string
+  ) => {
+    const updatedApproval: ReportApprovalBlock = {
+      ...approval,
+      [role]: {
+        ...approval[role],
+        [field]: value,
+      },
+    };
+    // Also sync designerName if preparedBy.name changed
+    const newDesigner = role === 'preparedBy' && field === 'name' ? value : settings.designerName;
+    onUpdateSettings({
+      ...settings,
+      designerName: newDesigner,
+      approval: updatedApproval,
+    });
+  };
+
+  // Company Logo Upload Handler (resizes & cleans to standard base64 PNG)
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setLogoUploadError('Please select a valid image file (PNG, JPG, SVG, WebP).');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setLogoUploadError('Logo file size must be under 5MB.');
+      return;
+    }
+
+    setLogoUploadError(null);
+    const reader = new FileReader();
+    reader.onload = (loadEvent) => {
+      const img = new Image();
+      img.onload = () => {
+        // Draw to standard canvas for maximum PDF / print rendering fidelity
+        const canvas = document.createElement('canvas');
+        const maxDim = 600;
+        let w = img.width;
+        let h = img.height;
+
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/png');
+          onUpdateSettings({
+            ...settings,
+            companyLogo: dataUrl,
+          });
+        }
+      };
+      img.src = loadEvent.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveLogo = () => {
+    onUpdateSettings({
+      ...settings,
+      companyLogo: undefined,
+    });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleExportPdf = () => {
+    exportReportToPdf(ductSections, pipeSections, settings, boqItems);
+  };
+
+  const handleExportBoqCsv = () => {
+    exportBoqToCsv(boqItems, settings.projectName, reportOptions.includeBoqPricing !== false);
+  };
+
+  const handleExportSchedulesCsv = () => {
+    exportSchedulesToCsv(ductSections, pipeSections, settings.projectName);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Hidden file input for logo upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+        onChange={handleLogoUpload}
+        className="hidden"
+      />
+
+      {/* Top Header & Report Controls */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5">
+              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                Official Engineering Document
+              </span>
+              <span className="text-xs text-slate-400 font-mono">
+                {settings.projectNumber || 'EFC-2026-001'} · {settings.revision || 'Rev 01'}
+              </span>
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              EndyFlowCalc Design Report
+            </h1>
+            <p className="text-xs text-slate-500">
+              Customizable HVAC ductwork &amp; hydronic piping engineering report, technical schedules, and Bill of Quantities (BOQ).
+            </p>
+          </div>
+
+          {/* Action Toolbar */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowReportConfigModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+              title="Customize project name, signatories, logo, and report content"
+            >
+              <Sliders className="w-3.5 h-3.5 text-blue-600" />
+              <span>Report Options &amp; Approvals</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowCostSettingsModal(true)}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+              title="Set rates for sheet metal, insulation, and labor"
+            >
+              <span>Unit Rates</span>
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleExportBoqCsv}
+                className="flex items-center gap-1 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+                title="Export Bill of Quantities takeoff to CSV spreadsheet"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                <span>BOQ CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportSchedulesCsv}
+                className="flex items-center gap-1 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+                title="Export Duct and Piping sizing schedules to CSV"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Schedules CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="hidden sm:flex items-center gap-1 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+                title="Print report or save as PDF via system print dialog"
+              >
+                <Printer className="w-3.5 h-3.5 text-slate-600" />
+                <span>Print</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportPdf}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors shadow-sm cursor-pointer"
+              title="Generate and download customized PDF Design Report"
+            >
+              <FileDown className="w-4 h-4" />
+              <span>Download PDF Report</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Section Flexibility Toggles Bar */}
+        <div className="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-slate-700 flex items-center gap-1 text-[11px] uppercase tracking-wider">
+              <Eye className="w-3.5 h-3.5 text-slate-400" />
+              Report Sections:
+            </span>
+
+            {/* Duct Schedule Toggle */}
+            <button
+              type="button"
+              onClick={() => handleToggleOption('includeDuctSchedule')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                reportOptions.includeDuctSchedule
+                  ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                  : 'bg-slate-100 text-slate-400 border border-slate-200 line-through'
+              }`}
+            >
+              {reportOptions.includeDuctSchedule && <Check className="w-3 h-3 text-blue-600" />}
+              Ductwork Schedule
+            </button>
+
+            {/* Pipe Schedule Toggle */}
+            <button
+              type="button"
+              onClick={() => handleToggleOption('includePipeSchedule')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                reportOptions.includePipeSchedule
+                  ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                  : 'bg-slate-100 text-slate-400 border border-slate-200 line-through'
+              }`}
+            >
+              {reportOptions.includePipeSchedule && <Check className="w-3 h-3 text-blue-600" />}
+              Hydronic Schedule
+            </button>
+
+            {/* BOQ Toggle & Pricing Mode */}
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleToggleOption('includeBoq')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                  reportOptions.includeBoq
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    : 'bg-slate-100 text-slate-400 border border-slate-200 line-through'
+                }`}
+              >
+                {reportOptions.includeBoq && <Check className="w-3 h-3 text-emerald-600" />}
+                BOQ Takeoff
+              </button>
+
+              {reportOptions.includeBoq && (
+                <button
+                  type="button"
+                  onClick={() => handleToggleOption('includeBoqPricing')}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                    reportOptions.includeBoqPricing !== false
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      : 'bg-slate-100 text-slate-600 border border-slate-300'
+                  }`}
+                  title={
+                    reportOptions.includeBoqPricing !== false
+                      ? 'Currently: With Pricing (Click to change to Without Pricing)'
+                      : 'Currently: Without Pricing (Click to change to With Pricing)'
+                  }
+                >
+                  <Tag className="w-3 h-3 text-amber-700" />
+                  <span>{reportOptions.includeBoqPricing !== false ? 'With Pricing' : 'Without Pricing'}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Approval Block Toggle */}
+            <button
+              type="button"
+              onClick={() => handleToggleOption('includeApprovalBlock')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                reportOptions.includeApprovalBlock
+                  ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+                  : 'bg-slate-100 text-slate-400 border border-slate-200 line-through'
+              }`}
+            >
+              {reportOptions.includeApprovalBlock && <Check className="w-3 h-3 text-indigo-600" />}
+              Approval Sign-Off Block
+            </button>
+          </div>
+
+          {/* Company Logo Widget in Header */}
+          <div className="flex items-center gap-2">
+            {settings.companyLogo ? (
+              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-2 py-1 rounded-md">
+                <img
+                  src={settings.companyLogo}
+                  alt="Company Logo"
+                  className="h-5 max-w-[80px] object-contain"
+                />
+                <span className="text-[11px] font-medium text-slate-700">Logo Applied</span>
+                <button
+                  type="button"
+                  onClick={handleRemoveLogo}
+                  className="text-slate-400 hover:text-rose-600 ml-1 p-0.5 cursor-pointer"
+                  title="Remove logo"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer"
+              >
+                <Upload className="w-3 h-3 text-slate-500" />
+                <span>Upload Company Logo</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {logoUploadError && (
+          <div className="mt-2 text-xs text-rose-600 bg-rose-50 px-3 py-1.5 rounded-md border border-rose-200">
+            {logoUploadError}
+          </div>
+        )}
+      </div>
+
+      {/* =========================================================================
+          FORMAL REPORT DOCUMENT PREVIEW (Matches PDF & Print Layout)
+      ========================================================================= */}
+      <div className="bg-white border border-slate-200 rounded-xl shadow-md overflow-hidden print:border-none print:shadow-none">
+        {/* Document Header Band */}
+        <div className="bg-slate-900 text-white p-6 relative border-b-2 border-blue-600">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="text-xs uppercase font-mono tracking-widest text-blue-400 mb-1">
+                HVAC &amp; Hydronic Engineering Specification
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                EndyFlowCalc Design Report
+              </h2>
+              <div className="text-xs text-slate-300 mt-1 max-w-2xl">
+                Air Duct Friction &amp; Hydronic Head Loss Calculations · SMACNA Gauge Verification · Bill of Quantities
+              </div>
+            </div>
+
+            {/* Uploaded Company Logo or Official Seal */}
+            <div className="shrink-0 flex items-center justify-start sm:justify-end">
+              {settings.companyLogo ? (
+                <div className="bg-white p-2 rounded-lg shadow-sm border border-slate-200">
+                  <img
+                    src={settings.companyLogo}
+                    alt="Company Logo"
+                    className="h-12 max-w-[160px] object-contain"
+                  />
+                </div>
+              ) : (
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="group cursor-pointer border border-dashed border-slate-600 hover:border-blue-400 rounded-lg p-2.5 text-center bg-slate-800/60 hover:bg-slate-800 transition-colors"
+                  title="Click to upload custom company logo"
+                >
+                  <div className="flex items-center gap-1.5 text-xs text-slate-300 group-hover:text-blue-300 font-medium">
+                    <ImageIcon className="w-4 h-4 text-slate-400 group-hover:text-blue-400" />
+                    <span>Upload Company Logo</span>
+                  </div>
+                  <span className="text-[10px] text-slate-400 block mt-0.5">PNG, JPG, SVG</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Project Metadata Card */}
+        {reportOptions.includeMetadata !== false && (
+          <div className="p-6 bg-slate-50/80 border-b border-slate-200">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <Building className="w-3.5 h-3.5 text-slate-500" />
+                Project Details &amp; Engineering Scope
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowReportConfigModal(true)}
+                className="text-xs font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
+              >
+                Edit Metadata
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+              <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">Project Name</span>
+                <span className="text-slate-900 font-bold text-sm block mt-0.5 truncate" title={settings.projectName}>
+                  {settings.projectName || 'Central HVAC Plant'}
+                </span>
+                <span className="text-slate-500 text-[11px] block mt-0.5 truncate">
+                  Client: {settings.clientName || reportOptions.clientName || 'Commercial Facility'}
+                </span>
+              </div>
+
+              <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">Job Reference</span>
+                <span className="text-slate-900 font-mono font-bold text-sm block mt-0.5">
+                  {settings.projectNumber || reportOptions.projectNumber || 'EFC-2026-001'}
+                </span>
+                <span className="text-slate-500 text-[11px] block mt-0.5">
+                  Revision: {settings.revision || reportOptions.revision || 'Rev 01'}
+                </span>
+              </div>
+
+              <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">Lead Designer</span>
+                <span className="text-slate-900 font-bold text-sm block mt-0.5 truncate">
+                  {approval.preparedBy.name || settings.designerName || 'Lead Mechanical Engineer'}
+                </span>
+                <span className="text-slate-500 text-[11px] block mt-0.5 truncate">
+                  {approval.preparedBy.title || 'HVAC Design Engineer'}
+                </span>
+              </div>
+
+              <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">Standards &amp; Fluid</span>
+                <span className="text-slate-900 font-medium text-xs block mt-0.5">
+                  ASHRAE Fundamentals &amp; SMACNA
+                </span>
+                <span className="text-slate-500 text-[11px] block mt-0.5">
+                  Water: {settings.waterTempC}°C · Env: {settings.installationType}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Executive KPI Summary Cards */}
+        {reportOptions.includeKpiSummary !== false && (
+          <div className="p-6 border-b border-slate-200">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  Total Duct Static Drop
+                </div>
+                <div className="text-xl font-bold font-mono text-slate-900 mt-1">
+                  {totalDuctStaticPa.toFixed(0)} Pa
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  {Units.paToInWg(totalDuctStaticPa).toFixed(2)} in.wg · {totalDuctLengthM.toFixed(1)}m length
+                </div>
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  Hydronic Total Head Loss
+                </div>
+                <div className="text-xl font-bold font-mono text-slate-900 mt-1">
+                  {totalPipeHeadM.toFixed(2)} m
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  {(totalPipeHeadM * 3.28084).toFixed(1)} ft hd · {(totalPipeHeadM * 9.80665).toFixed(1)} kPa
+                </div>
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  Sheet Metal Weight
+                </div>
+                <div className="text-xl font-bold font-mono text-slate-900 mt-1">
+                  {Math.round(totalDuctWeightKg).toLocaleString()} kg
+                </div>
+                <div className="text-xs text-slate-500 font-mono">
+                  {Math.round(Units.kgToLb(totalDuctWeightKg)).toLocaleString()} lbs · ASTM A653
+                </div>
+              </div>
+
+              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                  {reportOptions.includeBoq
+                    ? reportOptions.includeBoqPricing !== false
+                      ? 'Project Material Estimate'
+                      : 'Total Takeoff Line Items'
+                    : 'Total Conduit Length'}
+                </div>
+                <div className="text-xl font-bold font-mono text-blue-700 mt-1">
+                  {reportOptions.includeBoq
+                    ? reportOptions.includeBoqPricing !== false
+                      ? `${settings.currencySymbol}${Math.round(totalCost).toLocaleString()}`
+                      : `${boqItems.length} Items`
+                    : `${(totalDuctLengthM + totalPipeLengthM).toFixed(1)} m`}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {reportOptions.includeBoq
+                    ? reportOptions.includeBoqPricing !== false
+                      ? `${boqItems.length} Takeoff Line Items`
+                      : `Unpriced Material Takeoff · ${(totalDuctLengthM + totalPipeLengthM).toFixed(1)}m total`
+                    : `${ductSections.length} Ducts · ${pipeSections.length} Pipes`}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 1: DUCTWORK SIZING SCHEDULE (OPTIONAL) */}
+        {reportOptions.includeDuctSchedule && ductSections.length > 0 && (
+          <div className="p-6 border-b border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <span>1. HVAC Ductwork Network Sizing Schedule</span>
+                  <span className="text-[11px] font-normal normal-case text-slate-500 font-mono">
+                    ({ductSections.length} sections)
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Computed via ASHRAE Equal Friction Method (canonical air density 1.204 kg/m³, temperature 20°C).
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-900 text-white font-semibold">
+                    <th className="py-2 px-3 text-center w-10">#</th>
+                    <th className="py-2 px-3">Section Description</th>
+                    <th className="py-2 px-3 text-right">Airflow</th>
+                    <th className="py-2 px-3 text-center">Dimensions</th>
+                    <th className="py-2 px-3 text-right">Velocity</th>
+                    <th className="py-2 px-3 text-right">Unit Loss</th>
+                    <th className="py-2 px-3 text-right">Length</th>
+                    <th className="py-2 px-3 text-right">Straight ΔP</th>
+                    <th className="py-2 px-3 text-right">Fittings ΔP</th>
+                    <th className="py-2 px-3 text-right">Total ΔP</th>
+                    <th className="py-2 px-3 text-center">SMACNA</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {ductSections.map((s, idx) => (
+                    <tr key={s.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2 px-3 text-center font-mono text-slate-400">{idx + 1}</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900">{s.name}</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-700">{s.airflowM3h} m³/h</td>
+                      <td className="py-2 px-3 text-center font-mono text-slate-800">
+                        {s.shape === 'round' ? `Ø${s.diameterMm} mm` : `${s.widthMm} × ${s.heightMm} mm`}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-700">{s.velocityMs.toFixed(2)} m/s</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-700">
+                        {s.unitFrictionRatePaM.toFixed(2)} Pa/m
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-700">{s.lengthM} m</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-600">
+                        {s.straightPressureDropPa.toFixed(1)} Pa
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-600">
+                        {s.fittingsPressureDropPa.toFixed(1)} Pa
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono font-bold text-blue-700">
+                        {s.totalPressureDropPa.toFixed(1)} Pa
+                      </td>
+                      <td className="py-2 px-3 text-center font-mono font-medium text-slate-700">
+                        {s.sheetGaugeGa} Ga
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 2: HYDRONIC PIPING SIZING SCHEDULE (OPTIONAL) */}
+        {reportOptions.includePipeSchedule && pipeSections.length > 0 && (
+          <div className="p-6 border-b border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <span>2. Hydronic Piping Network Sizing Schedule</span>
+                  <span className="text-[11px] font-normal normal-case text-slate-500 font-mono">
+                    ({pipeSections.length} sections)
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Darcy-Weisbach friction &amp; Colebrook-White formulations at fluid temperature of {settings.waterTempC}°C.
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-900 text-white font-semibold">
+                    <th className="py-2 px-3 text-center w-10">#</th>
+                    <th className="py-2 px-3">Conduit Description</th>
+                    <th className="py-2 px-3 text-center">Nominal Size</th>
+                    <th className="py-2 px-3 text-right">Flow Rate</th>
+                    <th className="py-2 px-3 text-right">Velocity</th>
+                    <th className="py-2 px-3 text-right">Reynolds Re</th>
+                    <th className="py-2 px-3 text-right">Friction f</th>
+                    <th className="py-2 px-3 text-right">Length</th>
+                    <th className="py-2 px-3 text-right">Pipe Head</th>
+                    <th className="py-2 px-3 text-right">Valves Head</th>
+                    <th className="py-2 px-3 text-right">Total Head</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {pipeSections.map((s, idx) => (
+                    <tr key={s.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2 px-3 text-center font-mono text-slate-400">{idx + 1}</td>
+                      <td className="py-2 px-3 font-semibold text-slate-900">{s.name}</td>
+                      <td className="py-2 px-3 text-center font-mono font-medium text-slate-800">{s.nominalSize}</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-700">{s.flowRateM3h.toFixed(1)} m³/h</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-700">{s.velocityMs.toFixed(2)} m/s</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-600">
+                        {Math.round(s.reynoldsNumber).toLocaleString()}
+                      </td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-600">{s.frictionFactor.toFixed(4)}</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-700">{s.lengthM} m</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-600">{s.straightHeadLossM.toFixed(2)} m</td>
+                      <td className="py-2 px-3 text-right font-mono text-slate-600">{s.fittingsHeadLossM.toFixed(2)} m</td>
+                      <td className="py-2 px-3 text-right font-mono font-bold text-blue-700">{s.totalHeadLossM.toFixed(2)} m</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 3: BILL OF QUANTITIES (BOQ) & PRICING (OPTIONAL) */}
+        {reportOptions.includeBoq && (
+          <div className="p-6 border-b border-slate-200 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <span>
+                    3. Consolidated Bill of Quantities (BOQ) -{' '}
+                    {reportOptions.includeBoqPricing !== false
+                      ? 'Commercial Takeoff & Pricing'
+                      : 'Unpriced Material Takeoff'}
+                  </span>
+                  <span className="text-[11px] font-normal normal-case text-slate-500 font-mono">
+                    ({filteredItems.length} items)
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {reportOptions.includeBoqPricing !== false
+                    ? 'Itemized schedule of ductwork, fittings, fire dampers, hydronic piping, and valves with unit rates and extended budgets.'
+                    : 'Unpriced engineering material takeoff with specifications, quantities, and weight schedules for tender / procurement.'}
+                </p>
+              </div>
+
+              {/* Category Filter and Search */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="Search items..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            {/* Filter pills */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-1">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-2.5 py-0.5 text-xs rounded-md whitespace-nowrap transition-colors cursor-pointer ${
+                    selectedCategory === cat
+                      ? 'bg-slate-900 text-white font-medium'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-900 text-white font-semibold">
+                    <th className="py-2.5 px-3 text-center w-14">Code</th>
+                    <th className="py-2.5 px-3 w-28">Category</th>
+                    {reportOptions.includeBoqPricing !== false ? (
+                      <>
+                        <th className="py-2.5 px-3">Description &amp; Specification</th>
+                        <th className="py-2.5 px-3 text-right w-18">Qty</th>
+                        <th className="py-2.5 px-3 text-center w-12">Unit</th>
+                        <th className="py-2.5 px-3 text-right w-22">Total Weight</th>
+                        <th className="py-2.5 px-3 text-right w-22">Unit Rate</th>
+                        <th className="py-2.5 px-3 text-right w-26">Total Amount</th>
+                      </>
+                    ) : (
+                      <>
+                        <th className="py-2.5 px-3">Description</th>
+                        <th className="py-2.5 px-3">Specification</th>
+                        <th className="py-2.5 px-3 text-right w-18">Qty</th>
+                        <th className="py-2.5 px-3 text-center w-12">Unit</th>
+                        <th className="py-2.5 px-3 text-right w-24">Total Weight</th>
+                      </>
+                    )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredItems.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={reportOptions.includeBoqPricing !== false ? 8 : 7}
+                        className="py-6 text-center text-slate-500"
+                      >
+                        No items match the selected filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredItems.map((item) => (
+                      <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="py-2.5 px-3 text-center font-mono font-medium text-slate-500">
+                          {item.itemCode}
+                        </td>
+                        <td className="py-2.5 px-3 font-medium text-slate-700">{item.category}</td>
+                        {reportOptions.includeBoqPricing !== false ? (
+                          <>
+                            <td className="py-2.5 px-3">
+                              <div className="font-semibold text-slate-900">{item.description}</div>
+                              <div className="text-[11px] text-slate-500 mt-0.5">{item.specification}</div>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                              {item.quantity}
+                            </td>
+                            <td className="py-2.5 px-3 text-center text-slate-500">{item.unit}</td>
+                            <td className="py-2.5 px-3 text-right font-mono text-slate-600">
+                              {item.totalWeightKg !== undefined ? `${item.totalWeightKg} kg` : '-'}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono text-slate-600">
+                              {settings.currencySymbol}
+                              {item.unitRate.toFixed(2)}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                              {settings.currencySymbol}
+                              {item.totalCost.toLocaleString()}
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="py-2.5 px-3 font-semibold text-slate-900">{item.description}</td>
+                            <td className="py-2.5 px-3 text-slate-500">{item.specification}</td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                              {item.quantity}
+                            </td>
+                            <td className="py-2.5 px-3 text-center text-slate-500">{item.unit}</td>
+                            <td className="py-2.5 px-3 text-right font-mono text-slate-700 font-medium">
+                              {item.totalWeightKg !== undefined ? `${item.totalWeightKg} kg` : '-'}
+                            </td>
+                          </>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+                <tfoot>
+                  {reportOptions.includeBoqPricing !== false ? (
+                    <tr className="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900">
+                      <td colSpan={3} className="py-3 px-3 text-right uppercase tracking-wider text-[11px] text-slate-500">
+                        Total Project Material Takeoff
+                      </td>
+                      <td colSpan={2}></td>
+                      <td className="py-3 px-3 text-right font-mono">
+                        {Math.round(totalDuctWeightKg).toLocaleString()} kg
+                      </td>
+                      <td></td>
+                      <td className="py-3 px-3 text-right font-mono text-sm text-blue-700">
+                        {settings.currencySymbol}
+                        {Math.round(totalCost).toLocaleString()}
+                      </td>
+                    </tr>
+                  ) : (
+                    <tr className="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900">
+                      <td colSpan={4} className="py-3 px-3 text-right uppercase tracking-wider text-[11px] text-slate-500">
+                        Total Material Schedule Weight ({filteredItems.length} items)
+                      </td>
+                      <td colSpan={2}></td>
+                      <td className="py-3 px-3 text-right font-mono text-sm text-slate-900">
+                        {Math.round(totalDuctWeightKg).toLocaleString()} kg
+                      </td>
+                    </tr>
+                  )}
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 4: APPROVAL SECTION (EMULATES IMAGE 2) */}
+        {reportOptions.includeApprovalBlock && (
+          <div className="p-6 border-b border-slate-200 bg-white space-y-4">
+            {/* Header matching Image 2: Navy Accent Bar + Soft Strip + APPROVALS */}
+            <div className="flex items-stretch overflow-hidden rounded-sm border border-slate-200/80 shadow-2xs">
+              <div className="w-2.5 sm:w-3 bg-[#0a192f] shrink-0" />
+              <div className="flex-1 bg-[#f0f4f8] px-4 py-2 flex items-center justify-between">
+                <span className="font-extrabold text-[#0a192f] text-sm tracking-wider uppercase">
+                  APPROVALS
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowReportConfigModal(true)}
+                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
+                >
+                  Edit Signatories
+                </button>
+              </div>
+            </div>
+
+            {/* 3 Side-by-Side Bordered Boxes (Image 2 layout) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {/* Box 1: PREPARED BY */}
+              <div className="rounded-lg border-2 border-[#cbd5e1] bg-white p-4 shadow-2xs space-y-2.5">
+                <div className="font-extrabold text-[#0a192f] text-xs uppercase tracking-wider">
+                  PREPARED BY
+                </div>
+                <div className="space-y-2 text-xs text-slate-700">
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Signature:</span>
+                    <span className="text-slate-400 select-none tracking-widest text-xs font-mono font-bold overflow-hidden truncate">
+                      ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Name:</span>
+                    <div className="flex-1 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-semibold truncate">
+                      {approval.preparedBy.name || ''}
+                    </div>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Date:</span>
+                    <div className="w-36 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-mono text-xs truncate">
+                      {approval.preparedBy.date || ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Box 2: CHECKED BY */}
+              <div className="rounded-lg border-2 border-[#cbd5e1] bg-white p-4 shadow-2xs space-y-2.5">
+                <div className="font-extrabold text-[#0a192f] text-xs uppercase tracking-wider">
+                  CHECKED BY
+                </div>
+                <div className="space-y-2 text-xs text-slate-700">
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Signature:</span>
+                    <span className="text-slate-400 select-none tracking-widest text-xs font-mono font-bold overflow-hidden truncate">
+                      ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Name:</span>
+                    <div className="flex-1 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-semibold truncate">
+                      {approval.checkedBy.name || ''}
+                    </div>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Date:</span>
+                    <div className="w-36 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-mono text-xs truncate">
+                      {approval.checkedBy.date || ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Box 3: APPROVED BY */}
+              <div className="rounded-lg border-2 border-[#cbd5e1] bg-white p-4 shadow-2xs space-y-2.5">
+                <div className="font-extrabold text-[#0a192f] text-xs uppercase tracking-wider">
+                  APPROVED BY
+                </div>
+                <div className="space-y-2 text-xs text-slate-700">
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Signature:</span>
+                    <span className="text-slate-400 select-none tracking-widest text-xs font-mono font-bold overflow-hidden truncate">
+                      ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Name:</span>
+                    <div className="flex-1 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-semibold truncate">
+                      {approval.approvedBy.name || ''}
+                    </div>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-slate-600 font-medium shrink-0">Date:</span>
+                    <div className="w-36 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-mono text-xs truncate">
+                      {approval.approvedBy.date || ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* SECTION 5: ENGINEERING NOTES & COMPLIANCE STATEMENTS */}
+        {reportOptions.includeEngineeringNotes !== false && (
+          <div className="p-6 bg-slate-50/40 text-xs text-slate-500 space-y-2">
+            <span className="font-bold text-slate-700 block uppercase tracking-wider text-[11px]">
+              Design Basis &amp; Compliance Notes:
+            </span>
+            <p className="leading-relaxed">
+              {reportOptions.customNotes ||
+                'All ductwork sizing computed via ASHRAE Equal Friction algorithm. Hydronic sizing based on Darcy-Weisbach / Colebrook-White formulations for closed-loop fluid systems (0°C - 100°C). Sheet metal gauge selection conforms to SMACNA HVAC Duct Construction Standards.'}
+            </p>
+            <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span>EndyFlowCalc HVAC Engineering Suite · Engine Build 2026</span>
+              <span>Compliant with ASHRAE Handbook &amp; Crane Technical Paper 410</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* =========================================================================
+          REPORT OPTIONS & APPROVALS CONFIGURATION MODAL
+      ========================================================================= */}
+      {showReportConfigModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col border border-slate-200 my-auto">
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 rounded-t-xl shrink-0">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Configure EndyFlowCalc Design Report
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Set project metadata, company logo, approval signatories, and section visibility.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReportConfigModal(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-6 text-xs">
+              {/* 1. Company Logo Uploader */}
+              <div className="space-y-2 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                <span className="font-bold text-slate-800 text-sm block">Company &amp; Organization Logo</span>
+                <p className="text-slate-500 text-xs">
+                  Upload your engineering firm or client logo. It will be printed on the top header of both the PDF report and live preview.
+                </p>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+                  {settings.companyLogo ? (
+                    <div className="flex items-center gap-3 bg-white p-2.5 rounded-lg border border-slate-200">
+                      <img
+                        src={settings.companyLogo}
+                        alt="Current Logo"
+                        className="h-10 max-w-[140px] object-contain"
+                      />
+                      <div className="space-y-1">
+                        <span className="text-xs font-semibold text-emerald-700 block">Logo Active</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="text-xs text-blue-600 hover:text-blue-800 underline font-medium cursor-pointer"
+                          >
+                            Change Logo
+                          </button>
+                          <span className="text-slate-300">|</span>
+                          <button
+                            type="button"
+                            onClick={handleRemoveLogo}
+                            className="text-xs text-rose-600 hover:text-rose-800 underline font-medium cursor-pointer"
+                          >
+                            Remove Logo
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 border-2 border-dashed border-slate-300 rounded-lg text-slate-700 font-semibold cursor-pointer transition-colors"
+                    >
+                      <Upload className="w-4 h-4 text-slate-500" />
+                      <span>Choose Logo File (PNG, JPG, SVG, WebP)</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 2. Project Information */}
+              <div className="space-y-3">
+                <span className="font-bold text-slate-800 text-sm block border-b border-slate-100 pb-1">
+                  Project Information
+                </span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-slate-700 font-semibold block mb-1">Project Name</label>
+                    <input
+                      type="text"
+                      value={settings.projectName}
+                      onChange={(e) => onUpdateSettings({ ...settings, projectName: e.target.value })}
+                      placeholder="e.g. EndyFlow Central HVAC & Hydronic Plant"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-md px-2.5 py-1.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-700 font-semibold block mb-1">Client / Owner Name</label>
+                    <input
+                      type="text"
+                      value={settings.clientName || reportOptions.clientName || ''}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          ...settings,
+                          clientName: e.target.value,
+                          reportOptions: { ...reportOptions, clientName: e.target.value },
+                        })
+                      }
+                      placeholder="e.g. Apex Commercial Developments"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-md px-2.5 py-1.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-700 font-semibold block mb-1">Project / Job Number</label>
+                    <input
+                      type="text"
+                      value={settings.projectNumber || reportOptions.projectNumber || ''}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          ...settings,
+                          projectNumber: e.target.value,
+                          reportOptions: { ...reportOptions, projectNumber: e.target.value },
+                        })
+                      }
+                      placeholder="e.g. EFC-2026-HVAC-01"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-md px-2.5 py-1.5 font-mono focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-700 font-semibold block mb-1">Revision / Status</label>
+                    <input
+                      type="text"
+                      value={settings.revision || reportOptions.revision || ''}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          ...settings,
+                          revision: e.target.value,
+                          reportOptions: { ...reportOptions, revision: e.target.value },
+                        })
+                      }
+                      placeholder="e.g. Rev 01 (Issued for Construction)"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-md px-2.5 py-1.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Section Flexibility (Schedules & BOQ Optional) */}
+              <div className="space-y-3">
+                <span className="font-bold text-slate-800 text-sm block border-b border-slate-100 pb-1">
+                  Report Output Sections (Enable / Disable)
+                </span>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <label className="flex items-start gap-2.5 p-2.5 bg-slate-50 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100/60">
+                    <input
+                      type="checkbox"
+                      checked={reportOptions.includeDuctSchedule}
+                      onChange={() => handleToggleOption('includeDuctSchedule')}
+                      className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <div>
+                      <span className="font-semibold text-slate-900 block">Ductwork Sizing Schedule</span>
+                      <span className="text-[11px] text-slate-500">Airflows, velocities, Pa/m, straight/fitting losses, gauges</span>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 p-2.5 bg-slate-50 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100/60">
+                    <input
+                      type="checkbox"
+                      checked={reportOptions.includePipeSchedule}
+                      onChange={() => handleToggleOption('includePipeSchedule')}
+                      className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <div>
+                      <span className="font-semibold text-slate-900 block">Hydronic Piping Schedule</span>
+                      <span className="text-[11px] text-slate-500">Pipe sizes, velocities, Reynolds, head loss, friction factor</span>
+                    </div>
+                  </label>
+
+                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 hover:bg-slate-100/60 transition-colors">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={reportOptions.includeBoq}
+                        onChange={() => handleToggleOption('includeBoq')}
+                        className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
+                      />
+                      <div>
+                        <span className="font-semibold text-slate-900 block">Bill of Quantities (BOQ)</span>
+                        <span className="text-[11px] text-slate-500">Item codes, takeoff quantities, and weight schedules</span>
+                      </div>
+                    </label>
+
+                    {reportOptions.includeBoq && (
+                      <div className="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-3 pl-6 text-xs">
+                        <span className="text-[11px] font-semibold text-slate-700">Pricing:</span>
+                        <label className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="boqPricingSetting"
+                            checked={reportOptions.includeBoqPricing !== false}
+                            onChange={() =>
+                              onUpdateSettings({
+                                ...settings,
+                                reportOptions: { ...reportOptions, includeBoqPricing: true },
+                              })
+                            }
+                            className="text-blue-600 focus:ring-blue-500"
+                          />
+                          <span className="text-slate-800 font-medium">With Pricing</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name="boqPricingSetting"
+                            checked={reportOptions.includeBoqPricing === false}
+                            onChange={() =>
+                              onUpdateSettings({
+                                ...settings,
+                                reportOptions: { ...reportOptions, includeBoqPricing: false },
+                              })
+                            }
+                            className="text-blue-600 focus:ring-blue-500"
+                          />
+                          <span className="text-slate-800 font-medium">Without Pricing (Unpriced)</span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
+                  <label className="flex items-start gap-2.5 p-2.5 bg-slate-50 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100/60">
+                    <input
+                      type="checkbox"
+                      checked={reportOptions.includeApprovalBlock}
+                      onChange={() => handleToggleOption('includeApprovalBlock')}
+                      className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <div>
+                      <span className="font-semibold text-slate-900 block">Approval Sign-Off Block</span>
+                      <span className="text-[11px] text-slate-500">Prepared by, Checked by, and Approved by sections</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              {/* 4. Approval Signatory Details */}
+              <div className="space-y-3">
+                <span className="font-bold text-slate-800 text-sm block border-b border-slate-100 pb-1">
+                  Approval
+                </span>
+
+                {/* Prepared By */}
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+                  <div className="font-bold text-slate-800 text-xs text-blue-700">1. PREPARED BY</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Full Name &amp; Credentials</label>
+                      <input
+                        type="text"
+                        value={approval.preparedBy.name}
+                        onChange={(e) => handleUpdateSignatory('preparedBy', 'name', e.target.value)}
+                        placeholder="Full name & credentials"
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Job Title / Designation</label>
+                      <input
+                        type="text"
+                        value={approval.preparedBy.title}
+                        onChange={(e) => handleUpdateSignatory('preparedBy', 'title', e.target.value)}
+                        placeholder="Job title / designation"
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Date</label>
+                      <input
+                        type="date"
+                        value={approval.preparedBy.date}
+                        onChange={(e) => handleUpdateSignatory('preparedBy', 'date', e.target.value)}
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Checked By */}
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+                  <div className="font-bold text-slate-800 text-xs text-indigo-700">2. CHECKED BY</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Full Name &amp; Credentials</label>
+                      <input
+                        type="text"
+                        value={approval.checkedBy.name}
+                        onChange={(e) => handleUpdateSignatory('checkedBy', 'name', e.target.value)}
+                        placeholder="Full name & credentials"
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Job Title / Designation</label>
+                      <input
+                        type="text"
+                        value={approval.checkedBy.title}
+                        onChange={(e) => handleUpdateSignatory('checkedBy', 'title', e.target.value)}
+                        placeholder="Job title / designation"
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Date</label>
+                      <input
+                        type="date"
+                        value={approval.checkedBy.date}
+                        onChange={(e) => handleUpdateSignatory('checkedBy', 'date', e.target.value)}
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Approved By */}
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+                  <div className="font-bold text-slate-800 text-xs text-purple-700">3. APPROVED BY</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Full Name &amp; Credentials</label>
+                      <input
+                        type="text"
+                        value={approval.approvedBy.name}
+                        onChange={(e) => handleUpdateSignatory('approvedBy', 'name', e.target.value)}
+                        placeholder="Full name & credentials"
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Job Title / Designation</label>
+                      <input
+                        type="text"
+                        value={approval.approvedBy.title}
+                        onChange={(e) => handleUpdateSignatory('approvedBy', 'title', e.target.value)}
+                        placeholder="Job title / designation"
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">Date</label>
+                      <input
+                        type="date"
+                        value={approval.approvedBy.date}
+                        onChange={(e) => handleUpdateSignatory('approvedBy', 'date', e.target.value)}
+                        className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. Custom Engineering Remarks */}
+              <div className="space-y-2">
+                <span className="font-bold text-slate-800 text-sm block border-b border-slate-100 pb-1">
+                  Custom Engineering Notes &amp; Disclaimers
+                </span>
+                <textarea
+                  rows={3}
+                  value={reportOptions.customNotes || ''}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      reportOptions: { ...reportOptions, customNotes: e.target.value },
+                    })
+                  }
+                  placeholder="Enter custom remarks, design assumptions, site elevation, or contractor directives..."
+                  className="w-full bg-slate-50 border border-slate-300 rounded-md p-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50 rounded-b-xl shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateSettings({
+                    ...settings,
+                    approval: DEFAULT_APPROVAL_BLOCK,
+                    reportOptions: DEFAULT_REPORT_OPTIONS,
+                  });
+                }}
+                className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset to Defaults</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowReportConfigModal(false)}
+                className="px-5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors shadow-xs cursor-pointer"
+              >
+                Apply &amp; Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unit Rate Settings Modal */}
+      {showCostSettingsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-4 border border-slate-200">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-900">Configure BOQ Unit Cost Rates</h3>
+              <button
+                type="button"
+                onClick={() => setShowCostSettingsModal(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-700 font-medium block mb-1">Currency Symbol</label>
+                <input
+                  type="text"
+                  value={settings.currencySymbol}
+                  onChange={(e) => onUpdateSettings({ ...settings, currencySymbol: e.target.value })}
+                  className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-700 font-medium block mb-1">
+                  Galvanized Steel Sheet Metal Rate ({settings.currencySymbol}/kg)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={settings.ductSteelCostPerKg}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      ductSteelCostPerKg: parseFloat(e.target.value) || 4.5,
+                    })
+                  }
+                  className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono"
+                />
+                <span className="text-[11px] text-slate-400">Includes SMACNA fabrication allowance</span>
+              </div>
+
+              <div>
+                <label className="text-slate-700 font-medium block mb-1">
+                  Duct Insulation Rate ({settings.currencySymbol}/m²)
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  value={settings.ductInsulationCostPerM2}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      ductInsulationCostPerM2: parseFloat(e.target.value) || 12,
+                    })
+                  }
+                  className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-700 font-medium block mb-1">
+                  Installation &amp; Erection Labor ({settings.currencySymbol}/m²)
+                </label>
+                <input
+                  type="number"
+                  step="1"
+                  value={settings.ductLaborCostPerM2}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      ductLaborCostPerM2: parseFloat(e.target.value) || 15,
+                    })
+                  }
+                  className="w-full bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowCostSettingsModal(false)}
+                className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Save &amp; Apply Rates
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

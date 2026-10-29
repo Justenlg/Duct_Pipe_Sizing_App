@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
+  <Identity Name="EndyFlowCalc.HVACSizer"
+            Publisher="CN=EndyFlowCalc, O=EndyFlowCalc, C=US"
+            Version="1.0.0.0"
+            ProcessorArchitecture="neutral" />
+  
+  <Properties>
+    <DisplayName>EndyFlowCalc - HVAC &amp; Hydronic Sizer</DisplayName>
+    <PublisherDisplayName>EndyFlowCalc</PublisherDisplayName>
+    <Logo>pwa-512x512.png</Logo>
+    <Description>Professional engineering calculation suite for HVAC ductwork and hydronic piping networks with automated BOQ and material takeoff schedules.</Description>
+  </Properties>
+  
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  
+  <Applications>
+    <Application Id="App"
+                 StartPage="https://ais-pre-g3z2l7tydsezfhqvwbnt6e-120844750199.europe-west1.run.app"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="EndyFlowCalc"
+                          Description="HVAC &amp; Hydronic Engineering Sizer"
+                          BackgroundColor="#0f172a"
+                          Square150x150Logo="pwa-192x192.png"
+                          Square44x44Logo="pwa-192x192.png">
+        <uap:DefaultTile ShortName="EndyFlowCalc" Wide310x150Logo="pwa-512x512.png" />
+        <uap:SplashScreen Image="pwa-512x512.png" BackgroundColor="#0f172a" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  
+  <Capabilities>
+    <Capability Name="internetClient" />
+  </Capabilities>
+</Package>

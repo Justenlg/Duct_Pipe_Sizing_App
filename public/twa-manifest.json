@@ -1,0 +1,30 @@
+{
+  "packageId": "com.endyflowcalc.hvac",
+  "host": "ais-pre-g3z2l7tydsezfhqvwbnt6e-120844750199.europe-west1.run.app",
+  "name": "EndyFlowCalc - HVAC & Hydronic Sizer",
+  "launcherName": "EndyFlowCalc",
+  "themeColor": "#0f172a",
+  "navigationColor": "#0f172a",
+  "backgroundColor": "#0f172a",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-g3z2l7tydsezfhqvwbnt6e-120844750199.europe-west1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-g3z2l7tydsezfhqvwbnt6e-120844750199.europe-west1.run.app/pwa-maskable-512x512.png",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "orientation": "any",
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-g3z2l7tydsezfhqvwbnt6e-120844750199.europe-west1.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  }
+}
