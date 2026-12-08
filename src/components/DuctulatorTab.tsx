@@ -41,6 +41,8 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   // Rectangular sizing preferences (Unlocked / Auto by default, with locks as selectable options)
   const [rectLockMode, setRectLockMode] = useState<'auto' | 'height' | 'width' | 'aspectRatio' | 'manual' | 'velocity'>('auto');
   const [lockedVelocityMs, setLockedVelocityMs] = useState<number>(5);
+  const [velocityHeight, setVelocityHeight] = useState(320);
+  const [velocityHeightLocked, setVelocityHeightLocked] = useState(true);
   const [dimensionIncrement, setDimensionIncrement] = useState(10);
   const [selectedVelocitySize, setSelectedVelocitySize] = useState<string | null>(null);
   const [frictionLocked, setFrictionLocked] = useState(false);
@@ -122,7 +124,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
       const re = velocity * dh / airProps.kinematicViscosity;
       const friction = re > 0 ? calculateFrictionFactor(re, roughnessMm / 1000, dh) / dh * airProps.density * velocity ** 2 / 2 : 0;
       const feasible = !frictionLocked || friction <= lockedFrictionPaM + 1e-9;
-      const score = Math.abs(velocity - lockedVelocityMs) / lockedVelocityMs + 0.005 * (w / h - 1);
+      const score = Math.abs(velocity - lockedVelocityMs) / lockedVelocityMs + 0.005 * (Math.max(w / h, h / w) - 1);
       const c = { w, h, velocity, friction, score, feasible };
       if (best.length < 5 || compare(c, best[best.length - 1]) < 0) {
         best.push(c); best.sort(compare); if (best.length > 5) best.pop();
@@ -131,12 +133,20 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     if (shape === 'round') {
       STANDARD_ROUND_SIZES_MM.forEach(d => consider(d, d));
     } else {
-      for (let h = 100; h <= 2000; h += dimensionIncrement) {
-        for (let w = h; w <= Math.min(3000, 4 * h); w += dimensionIncrement) consider(w, h);
+      if (velocityHeightLocked) {
+        const h = velocityHeight;
+        for (let w = Math.max(dimensionIncrement, Math.ceil(Math.max(100, h / 4) / dimensionIncrement) * dimensionIncrement); w <= Math.min(3000, 4 * h); w += dimensionIncrement) consider(w, h);
+      } else {
+        for (let h = 100; h <= 2000; h += dimensionIncrement) {
+          for (let w = h; w <= Math.min(3000, 4 * h); w += dimensionIncrement) consider(w, h);
+        }
       }
     }
     return best;
-  }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM, dimensionIncrement]);
+  }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM, dimensionIncrement, velocityHeight, velocityHeightLocked]);
+  const referenceDiameterM = Math.sqrt(4 * requiredAreaM2 / Math.PI);
+  const referenceRe = lockedVelocityMs * referenceDiameterM / airProps.kinematicViscosity;
+  const referenceFriction = referenceDiameterM > 0 ? calculateFrictionFactor(referenceRe, roughnessMm / 1000, referenceDiameterM) / referenceDiameterM * airProps.density * lockedVelocityMs ** 2 / 2 : 0;
   const velocitySize = velocityCandidates.find(c => c.feasible && `${c.w}x${c.h}` === selectedVelocitySize) ?? velocityCandidates[0] ?? null;
 
   // Find nearest standard commercial diameter
@@ -685,6 +695,15 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                     {[5, 10, 25, 50].map(n => <option key={n} value={n}>{n} mm</option>)}
                   </select>
                 </label>}
+                {shape === 'rectangular' && <div className="space-y-1">
+                  <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={velocityHeightLocked} onChange={e => { setVelocityHeightLocked(e.target.checked); setSelectedVelocitySize(null); }} /> Lock Height with Velocity</label>
+                  {velocityHeightLocked && <label className="block">Height H (mm)
+                    <input type="number" min="100" max="2000" step="10" value={velocityHeight} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 100 && n <= 2000) { setVelocityHeight(n); setSelectedVelocitySize(null); } }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5" />
+                  </label>}
+                </div>}
+                <div>Reference circular diameter (equal area): {(referenceDiameterM * 1000).toFixed(1)} mm</div>
+                <div>Reference circular friction: {referenceFriction.toFixed(3)} Pa/m</div>
+                <div className="text-slate-500">Reference uses desired velocity and theoretical circular area; actual friction below uses selected duct geometry.</div>
                 <div>Required area: {requiredAreaM2.toFixed(4)} m²</div>
                 <div>Actual velocity: {aerodynamicResult.velocityMs.toFixed(2)} m/s · Target: {lockedVelocityMs.toFixed(2)} m/s</div>
                 <div>Velocity deviation: {((aerodynamicResult.velocityMs / lockedVelocityMs - 1) * 100).toFixed(2)}%</div>
