@@ -41,6 +41,8 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   // Rectangular sizing preferences (Unlocked / Auto by default, with locks as selectable options)
   const [rectLockMode, setRectLockMode] = useState<'auto' | 'height' | 'width' | 'aspectRatio' | 'manual' | 'velocity'>('auto');
   const [lockedVelocityMs, setLockedVelocityMs] = useState<number>(5);
+  const [frictionLocked, setFrictionLocked] = useState(false);
+  const [lockedFrictionPaM, setLockedFrictionPaM] = useState(0.82);
   const velocityLocked = rectLockMode === 'velocity';
   const requiredAreaM2 = Math.max(0, airflowM3h) / 3600 / lockedVelocityMs;
   const [fixedHeightMm, setFixedHeightMm] = useState<number>(300);
@@ -104,14 +106,41 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     return sizeDuctEqualFriction(airflowM3h, targetFrictionPaM, roughnessMm / 1000, tempC);
   }, [airflowM3h, targetFrictionPaM, roughnessMm, tempC]);
 
+  // Search commercial sizes for the closest actual velocity, subject to optional friction cap.
+  const velocitySize = useMemo(() => {
+    if (!velocityLocked) return null;
+    const q = Math.max(0, airflowM3h) / 3600;
+    type Candidate = { w: number; h: number; velocity: number; friction: number; score: number; feasible: boolean };
+    let best: Candidate | null = null;
+    const consider = (w: number, h: number) => {
+      const area = shape === 'round' ? Math.PI * (w / 1000) ** 2 / 4 : w * h / 1e6;
+      const dh = shape === 'round' ? w / 1000 : 2 * w * h / (w + h) / 1000;
+      const velocity = q / area;
+      const re = velocity * dh / airProps.kinematicViscosity;
+      const friction = re > 0 ? calculateFrictionFactor(re, roughnessMm / 1000, dh) / dh * airProps.density * velocity ** 2 / 2 : 0;
+      const feasible = !frictionLocked || friction <= lockedFrictionPaM + 1e-9;
+      const score = Math.abs(velocity - lockedVelocityMs) / lockedVelocityMs + 0.005 * (w / h - 1);
+      const c = { w, h, velocity, friction, score, feasible };
+      if (!best || (feasible && !best.feasible) || (feasible === best.feasible && (feasible ? score < best.score : friction < best.friction))) best = c;
+    };
+    if (shape === 'round') {
+      STANDARD_ROUND_SIZES_MM.forEach(d => consider(d, d));
+    } else {
+      for (let h = 100; h <= 2000; h += 25) {
+        for (let w = h; w <= Math.min(3000, 4 * h); w += 25) consider(w, h);
+      }
+    }
+    return best as Candidate | null;
+  }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM]);
+
   // Find nearest standard commercial diameter
   const exactDiameterMm = velocityLocked ? Math.sqrt(4 * requiredAreaM2 / Math.PI) * 1000 : equalFrictionResult.diameterM * 1000;
   const nearestStdDiaMm = useMemo(() => {
-    if (velocityLocked) return STANDARD_ROUND_SIZES_MM.find(d => d >= exactDiameterMm) ?? Math.ceil(exactDiameterMm / 25) * 25;
+    if (velocityLocked && velocitySize) return velocitySize.w;
     return STANDARD_ROUND_SIZES_MM.reduce((prev, curr) =>
       Math.abs(curr - exactDiameterMm) < Math.abs(prev - exactDiameterMm) ? curr : prev
     );
-  }, [exactDiameterMm, velocityLocked]);
+  }, [exactDiameterMm, velocityLocked, velocitySize]);
 
   // Filtered duct accessories catalog based on category
   const filteredCatalog = useMemo(() => {
@@ -135,8 +164,8 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     let calculatedH = fixedHeightMm;
 
     if (rectLockMode === 'velocity') {
-      calculatedH = Math.max(100, Math.ceil(Math.sqrt(requiredAreaM2 / 1.2) * 1000 / 25) * 25);
-      calculatedW = Math.max(100, Math.ceil(requiredAreaM2 * 1000000 / calculatedH / 25) * 25);
+      calculatedH = velocitySize?.h ?? 100;
+      calculatedW = velocitySize?.w ?? 100;
     } else if (rectLockMode === 'auto') {
       // Unlocked / Unconstrained: automatically finds the most aerodynamic, compact near-square section (aspect ratio ~1.15 to 1.25)
       // De = 1.30 * (W * H)^0.625 / (W + H)^0.25 with W = 1.20 * H
@@ -190,6 +219,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     manualHeightMm,
     targetAspectRatio,
     requiredAreaM2,
+    velocitySize,
     equalFrictionResult.diameterM,
   ]);
 
@@ -203,9 +233,9 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     const vel = flowM3s / areaM2;
     const pv = 0.5 * airProps.density * vel * vel;
 
-    const effDiaM = shape === 'round' ? nearestStdDiaMm / 1000 : equivDiameterMm / 1000;
+    const effDiaM = shape === 'round' ? nearestStdDiaMm / 1000 : velocityLocked ? 2 * widthMm * heightMm / (widthMm + heightMm) / 1000 : equivDiameterMm / 1000;
     const re = (vel * effDiaM) / airProps.kinematicViscosity;
-    const f = calculateFrictionFactor(re, roughnessMm / 1000, effDiaM);
+    const f = re > 0 ? calculateFrictionFactor(re, roughnessMm / 1000, effDiaM) : 0;
     const unitFrictionPaM = f * (1 / effDiaM) * pv;
     const straightDp = unitFrictionPaM * straightLengthM;
 
@@ -262,6 +292,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     widthMm,
     heightMm,
     equivDiameterMm,
+    velocityLocked,
     airflowM3h,
     airProps,
     roughnessMm,
@@ -332,6 +363,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   };
 
   const handleSendToNetwork = () => {
+    if (velocityLocked && velocitySize && !velocitySize.feasible) return;
     if (onAddDuctSectionToNetwork) {
       const section = {
         id: `duct-sec-${Date.now()}`,
@@ -395,6 +427,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={handleSendToNetwork}
+              disabled={velocityLocked && velocitySize?.feasible === false}
               className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors shadow-xs"
             >
               + Add Section to Network
@@ -527,7 +560,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             {/* Target Friction Rate */}
             <div>
               <div className="flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5">
-                <span>Target Friction Rate {velocityLocked && '(inactive)'} ({unitSystem === 'SI' ? 'Pa/m' : 'in.wg/100ft'})</span>
+                <span>Target Friction Rate {velocityLocked && '(see velocity mode below)'} ({unitSystem === 'SI' ? 'Pa/m' : 'in.wg/100ft'})</span>
                 <span className="text-slate-500 font-mono">
                   {targetFrictionPaM.toFixed(2)} Pa/m · {Units.paMToInWg100ft(targetFrictionPaM).toFixed(3)} in.wg/100ft
                 </span>
@@ -643,7 +676,18 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                 <input type="number" min="0.1" step="0.1" value={lockedVelocityMs} onChange={e => { const v = Number(e.target.value); if (Number.isFinite(v) && v > 0) setLockedVelocityMs(v); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" />
                 <div>Required area: {requiredAreaM2.toFixed(4)} m²</div>
                 <div>Actual velocity: {aerodynamicResult.velocityMs.toFixed(2)} m/s · Target: {lockedVelocityMs.toFixed(2)} m/s</div>
-                <div className="text-slate-500">Dimensions are rounded up to keep actual velocity at or below the target. Friction is calculated from the resulting size.</div>
+                <div>Calculated friction: {aerodynamicResult.unitFrictionPaM.toFixed(3)} Pa/m</div>
+                <label className="flex items-center gap-2 font-semibold">
+                  <input type="checkbox" checked={frictionLocked} onChange={e => {
+                    if (e.target.checked) setLockedFrictionPaM(Math.max(0.001, aerodynamicResult.unitFrictionPaM));
+                    setFrictionLocked(e.target.checked);
+                  }} /> Lock Friction (maximum Pa/m)
+                </label>
+                {frictionLocked && <label className="block">Friction limit (Pa/m)
+                  <input type="number" min="0.001" step="0.001" value={lockedFrictionPaM} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n > 0) setLockedFrictionPaM(n); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" />
+                </label>}
+                {velocitySize?.feasible === false && <div role="alert" className="text-red-700 font-semibold">No commercial size meets the friction limit within the available size range. Showing lowest-friction candidate; network export disabled.</div>}
+                <div className="text-slate-500">Commercial sizes prioritize proximity to desired velocity (which may be exceeded), with a small preference for compact sections. When locked, friction is a maximum, not an exact value. Darcy-Weisbach uses hydraulic diameter and actual velocity.</div>
               </div>
             )}
             {shape === 'round' ? (
