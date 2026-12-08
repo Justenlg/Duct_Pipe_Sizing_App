@@ -39,7 +39,10 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   const [straightLengthM, setStraightLengthM] = useState<number>(15.0);
 
   // Rectangular sizing preferences (Unlocked / Auto by default, with locks as selectable options)
-  const [rectLockMode, setRectLockMode] = useState<'auto' | 'height' | 'width' | 'aspectRatio' | 'manual'>('auto');
+  const [rectLockMode, setRectLockMode] = useState<'auto' | 'height' | 'width' | 'aspectRatio' | 'manual' | 'velocity'>('auto');
+  const [lockedVelocityMs, setLockedVelocityMs] = useState<number>(5);
+  const velocityLocked = rectLockMode === 'velocity';
+  const requiredAreaM2 = Math.max(0, airflowM3h) / 3600 / lockedVelocityMs;
   const [fixedHeightMm, setFixedHeightMm] = useState<number>(300);
   const [fixedWidthMm, setFixedWidthMm] = useState<number>(500);
   const [manualWidthMm, setManualWidthMm] = useState<number>(500);
@@ -102,12 +105,13 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   }, [airflowM3h, targetFrictionPaM, roughnessMm, tempC]);
 
   // Find nearest standard commercial diameter
-  const exactDiameterMm = equalFrictionResult.diameterM * 1000;
+  const exactDiameterMm = velocityLocked ? Math.sqrt(4 * requiredAreaM2 / Math.PI) * 1000 : equalFrictionResult.diameterM * 1000;
   const nearestStdDiaMm = useMemo(() => {
+    if (velocityLocked) return STANDARD_ROUND_SIZES_MM.find(d => d >= exactDiameterMm) ?? Math.ceil(exactDiameterMm / 25) * 25;
     return STANDARD_ROUND_SIZES_MM.reduce((prev, curr) =>
       Math.abs(curr - exactDiameterMm) < Math.abs(prev - exactDiameterMm) ? curr : prev
     );
-  }, [exactDiameterMm]);
+  }, [exactDiameterMm, velocityLocked]);
 
   // Filtered duct accessories catalog based on category
   const filteredCatalog = useMemo(() => {
@@ -130,7 +134,10 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     let calculatedW = fixedWidthMm;
     let calculatedH = fixedHeightMm;
 
-    if (rectLockMode === 'auto') {
+    if (rectLockMode === 'velocity') {
+      calculatedH = Math.max(100, Math.ceil(Math.sqrt(requiredAreaM2 / 1.2) * 1000 / 25) * 25);
+      calculatedW = Math.max(100, Math.ceil(requiredAreaM2 * 1000000 / calculatedH / 25) * 25);
+    } else if (rectLockMode === 'auto') {
       // Unlocked / Unconstrained: automatically finds the most aerodynamic, compact near-square section (aspect ratio ~1.15 to 1.25)
       // De = 1.30 * (W * H)^0.625 / (W + H)^0.25 with W = 1.20 * H
       const ratio = 1.20;
@@ -182,6 +189,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     manualWidthMm,
     manualHeightMm,
     targetAspectRatio,
+    requiredAreaM2,
     equalFrictionResult.diameterM,
   ]);
 
@@ -519,7 +527,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             {/* Target Friction Rate */}
             <div>
               <div className="flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5">
-                <span>Target Friction Rate ({unitSystem === 'SI' ? 'Pa/m' : 'in.wg/100ft'})</span>
+                <span>Target Friction Rate {velocityLocked && '(inactive)'} ({unitSystem === 'SI' ? 'Pa/m' : 'in.wg/100ft'})</span>
                 <span className="text-slate-500 font-mono">
                   {targetFrictionPaM.toFixed(2)} Pa/m · {Units.paMToInWg100ft(targetFrictionPaM).toFixed(3)} in.wg/100ft
                 </span>
@@ -527,6 +535,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               <div className="flex items-center gap-3">
                 <input
                   type="range"
+                  disabled={velocityLocked}
                   min="0.2"
                   max="3.0"
                   step="0.05"
@@ -536,6 +545,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                 />
                 <input
                   type="number"
+                  disabled={velocityLocked}
                   min="0.1"
                   max="5.0"
                   step="0.05"
@@ -618,6 +628,24 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               </button>
             </div>
 
+            {shape === 'round' && (
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <button type="button" onClick={() => setRectLockMode('auto')} className={`p-2 rounded border ${!velocityLocked ? 'bg-blue-50 border-blue-400' : 'border-slate-200'}`}>Auto (Equal Friction)</button>
+                <button type="button" onClick={() => setRectLockMode('velocity')} className={`p-2 rounded border text-left transition-colors ${velocityLocked ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+                    <div className="font-semibold">Lock Velocity</div>
+                    <div className="text-[10px] text-slate-500 font-normal">Fixed air velocity</div>
+                  </button>
+              </div>
+            )}
+            {velocityLocked && (
+              <div className="p-3 border border-blue-200 rounded space-y-2 text-xs">
+                <label className="block font-semibold">Locked Air Velocity (m/s)</label>
+                <input type="number" min="0.1" step="0.1" value={lockedVelocityMs} onChange={e => { const v = Number(e.target.value); if (Number.isFinite(v) && v > 0) setLockedVelocityMs(v); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" />
+                <div>Required area: {requiredAreaM2.toFixed(4)} m²</div>
+                <div>Actual velocity: {aerodynamicResult.velocityMs.toFixed(2)} m/s · Target: {lockedVelocityMs.toFixed(2)} m/s</div>
+                <div className="text-slate-500">Dimensions are rounded up to keep actual velocity at or below the target. Friction is calculated from the resulting size.</div>
+              </div>
+            )}
             {shape === 'round' ? (
               <div className="space-y-3">
                 <div className="p-3 bg-slate-50 rounded-md border border-slate-200">
@@ -684,7 +712,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   </button>
                   <button
                     onClick={() => setRectLockMode('manual')}
-                    className={`p-2 rounded border text-left transition-colors col-span-2 sm:col-span-2 ${
+                    className={`p-2 rounded border text-left transition-colors ${
                       rectLockMode === 'manual'
                         ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold'
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -692,6 +720,10 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   >
                     <div className="font-semibold">Manual Dimensions (Unlocked)</div>
                     <div className="text-[10px] text-slate-500 font-normal">Directly specify both W &amp; H to evaluate existing sizes</div>
+                  </button>
+                  <button type="button" onClick={() => setRectLockMode('velocity')} className={`p-2 rounded border text-left transition-colors ${velocityLocked ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
+                    <div className="font-semibold">Lock Velocity</div>
+                    <div className="text-[10px] text-slate-500 font-normal">Fixed air velocity</div>
                   </button>
                 </div>
 
