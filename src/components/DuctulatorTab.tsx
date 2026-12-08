@@ -41,6 +41,8 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   // Rectangular sizing preferences (Unlocked / Auto by default, with locks as selectable options)
   const [rectLockMode, setRectLockMode] = useState<'auto' | 'height' | 'width' | 'aspectRatio' | 'manual' | 'velocity'>('auto');
   const [lockedVelocityMs, setLockedVelocityMs] = useState<number>(5);
+  const [dimensionIncrement, setDimensionIncrement] = useState(10);
+  const [selectedVelocitySize, setSelectedVelocitySize] = useState<string | null>(null);
   const [frictionLocked, setFrictionLocked] = useState(false);
   const [lockedFrictionPaM, setLockedFrictionPaM] = useState(0.82);
   const velocityLocked = rectLockMode === 'velocity';
@@ -107,11 +109,12 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   }, [airflowM3h, targetFrictionPaM, roughnessMm, tempC]);
 
   // Search commercial sizes for the closest actual velocity, subject to optional friction cap.
-  const velocitySize = useMemo(() => {
-    if (!velocityLocked) return null;
+  const velocityCandidates = useMemo(() => {
+    if (!velocityLocked) return [];
     const q = Math.max(0, airflowM3h) / 3600;
     type Candidate = { w: number; h: number; velocity: number; friction: number; score: number; feasible: boolean };
-    let best: Candidate | null = null;
+    const best: Candidate[] = [];
+    const compare = (a: Candidate, b: Candidate) => Number(b.feasible) - Number(a.feasible) || (a.feasible ? a.score - b.score : a.friction - b.friction) || a.w / a.h - b.w / b.h;
     const consider = (w: number, h: number) => {
       const area = shape === 'round' ? Math.PI * (w / 1000) ** 2 / 4 : w * h / 1e6;
       const dh = shape === 'round' ? w / 1000 : 2 * w * h / (w + h) / 1000;
@@ -121,17 +124,20 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
       const feasible = !frictionLocked || friction <= lockedFrictionPaM + 1e-9;
       const score = Math.abs(velocity - lockedVelocityMs) / lockedVelocityMs + 0.005 * (w / h - 1);
       const c = { w, h, velocity, friction, score, feasible };
-      if (!best || (feasible && !best.feasible) || (feasible === best.feasible && (feasible ? score < best.score : friction < best.friction))) best = c;
+      if (best.length < 5 || compare(c, best[best.length - 1]) < 0) {
+        best.push(c); best.sort(compare); if (best.length > 5) best.pop();
+      }
     };
     if (shape === 'round') {
       STANDARD_ROUND_SIZES_MM.forEach(d => consider(d, d));
     } else {
-      for (let h = 100; h <= 2000; h += 25) {
-        for (let w = h; w <= Math.min(3000, 4 * h); w += 25) consider(w, h);
+      for (let h = 100; h <= 2000; h += dimensionIncrement) {
+        for (let w = h; w <= Math.min(3000, 4 * h); w += dimensionIncrement) consider(w, h);
       }
     }
-    return best as Candidate | null;
-  }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM]);
+    return best;
+  }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM, dimensionIncrement]);
+  const velocitySize = velocityCandidates.find(c => c.feasible && `${c.w}x${c.h}` === selectedVelocitySize) ?? velocityCandidates[0] ?? null;
 
   // Find nearest standard commercial diameter
   const exactDiameterMm = velocityLocked ? Math.sqrt(4 * requiredAreaM2 / Math.PI) * 1000 : equalFrictionResult.diameterM * 1000;
@@ -674,8 +680,14 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               <div className="p-3 border border-blue-200 rounded space-y-2 text-xs">
                 <label className="block font-semibold">Locked Air Velocity (m/s)</label>
                 <input type="number" min="0.1" step="0.1" value={lockedVelocityMs} onChange={e => { const v = Number(e.target.value); if (Number.isFinite(v) && v > 0) setLockedVelocityMs(v); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" />
+                {shape === 'rectangular' && <label className="block font-semibold">Dimension increment (mm)
+                  <select value={dimensionIncrement} onChange={e => { setDimensionIncrement(Number(e.target.value)); setSelectedVelocitySize(null); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5">
+                    {[5, 10, 25, 50].map(n => <option key={n} value={n}>{n} mm</option>)}
+                  </select>
+                </label>}
                 <div>Required area: {requiredAreaM2.toFixed(4)} m²</div>
                 <div>Actual velocity: {aerodynamicResult.velocityMs.toFixed(2)} m/s · Target: {lockedVelocityMs.toFixed(2)} m/s</div>
+                <div>Velocity deviation: {((aerodynamicResult.velocityMs / lockedVelocityMs - 1) * 100).toFixed(2)}%</div>
                 <div>Calculated friction: {aerodynamicResult.unitFrictionPaM.toFixed(3)} Pa/m</div>
                 <label className="flex items-center gap-2 font-semibold">
                   <input type="checkbox" checked={frictionLocked} onChange={e => {
@@ -687,6 +699,17 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   <input type="number" min="0.001" step="0.001" value={lockedFrictionPaM} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n > 0) setLockedFrictionPaM(n); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" />
                 </label>}
                 {velocitySize?.feasible === false && <div role="alert" className="text-red-700 font-semibold">No commercial size meets the friction limit within the available size range. Showing lowest-friction candidate; network export disabled.</div>}
+                <div className="overflow-x-auto">
+                  <div className="font-semibold mb-1">Recommended and alternative sizes</div>
+                  <table className="w-full text-xs text-left">
+                    <thead><tr><th>Size (mm)</th><th>m/s</th><th>Pa/m</th><th>Deviation</th></tr></thead>
+                    <tbody>{velocityCandidates.map(c => <tr key={`${c.w}x${c.h}`}>
+                      <td><button type="button" disabled={!c.feasible} onClick={() => setSelectedVelocitySize(`${c.w}x${c.h}`)} className={`border rounded px-1 py-1 ${velocitySize === c ? 'bg-blue-100 border-blue-500 font-bold' : 'border-slate-200'} disabled:opacity-50`}>{shape === 'round' ? `Ø ${c.w}` : `${c.w} × ${c.h}`}</button></td>
+                      <td>{c.velocity.toFixed(3)}</td><td>{c.friction.toFixed(3)}</td><td>{((c.velocity / lockedVelocityMs - 1) * 100).toFixed(2)}%</td>
+                    </tr>)}</tbody>
+                  </table>
+                  <button type="button" onClick={() => setSelectedVelocitySize(null)} className="text-blue-700 underline mt-1">Use automatic recommendation</button>
+                </div>
                 <div className="text-slate-500">Commercial sizes prioritize proximity to desired velocity (which may be exceeded), with a small preference for compact sections. When locked, friction is a maximum, not an exact value. Darcy-Weisbach uses hydraulic diameter and actual velocity.</div>
               </div>
             )}
