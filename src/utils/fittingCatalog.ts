@@ -119,7 +119,39 @@ export interface DuctFittingDefinition {
 }
 
 export const DUCT_FITTINGS_CATALOG: DuctFittingDefinition[] = [
-  // 1. ELBOWS — geometric model only
+  // 1. ELBOWS
+  {
+    type: 'elbow_90_smooth_r15',
+    name: '90° Smooth Radius Elbow (r/D = 1.5)',
+    category: 'elbow',
+    description: 'ASHRAE standard long radius round bend with low aerodynamic disturbance.',
+    defaultCo: 0.15,
+    defaultCost: 28,
+  },
+  {
+    type: 'elbow_90_smooth_r10',
+    name: '90° Smooth Radius Elbow (r/D = 1.0)',
+    category: 'elbow',
+    description: 'Standard round elbow for tight ceiling plenums.',
+    defaultCo: 0.22,
+    defaultCost: 24,
+  },
+  {
+    type: 'elbow_45_smooth',
+    name: '45° Smooth Elbow',
+    category: 'elbow',
+    description: '45-degree offset elbow for round duct runs.',
+    defaultCo: 0.12,
+    defaultCost: 20,
+  },
+  {
+    type: 'rect_elbow_90_vanes',
+    name: 'Rectangular 90° Elbow w/ Turning Vanes',
+    category: 'elbow',
+    description: 'Mitered rectangular bend with SMACNA aerodynamic turning vanes.',
+    defaultCo: 0.20,
+    defaultCost: 45,
+  },
   {
     type: 'rect_elbow_90_radius',
     name: 'Rectangular 90° Radius Bend (r/W = 1.5)',
@@ -127,6 +159,22 @@ export const DUCT_FITTINGS_CATALOG: DuctFittingDefinition[] = [
     description: 'Full radius curved rectangular elbow without turning vanes.',
     defaultCo: 0.17,
     defaultCost: 52,
+  },
+  {
+    type: 'rect_elbow_90_mitered',
+    name: 'Rectangular 90° Mitered (NO Vanes)',
+    category: 'elbow',
+    description: 'Sharp 90-degree square corner without vanes. High eddy losses.',
+    defaultCo: 1.20,
+    defaultCost: 22,
+  },
+  {
+    type: 'rect_elbow_45',
+    name: 'Rectangular 45° Elbow',
+    category: 'elbow',
+    description: 'Gradual rectangular direction change.',
+    defaultCo: 0.14,
+    defaultCost: 35,
   },
 
   // 2. BRANCHES & JUNCTIONS
