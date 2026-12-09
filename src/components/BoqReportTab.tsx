@@ -11,6 +11,8 @@ import {
   ProjectSettings,
   ReportApprovalBlock,
   ReportOutputOptions,
+  HvacSystemRecord,
+  HvacSystemKind,
 } from '../types/hvac';
 import {
   generateBoqItems,
@@ -54,6 +56,31 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
   onUpdateSettings,
 }) => {
   const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
+  const systems = settings.hvacSystems ?? [];
+  const systemKinds: [HvacSystemKind,string][] = [
+    ['supply',tr('Supply air','Insuflamento')],['return',tr('Return air','Retorno')],['exhaust',tr('Exhaust','Exaustão')],['fresh_air',tr('Fresh air','Renovação de ar')],['chilled_water',tr('Chilled water','Água gelada')],['hot_water',tr('Hot water','Água quente')],['other',tr('Other','Outro')]
+  ];
+  const [newSystemTag,setNewSystemTag] = useState('');
+  const [newSystemName,setNewSystemName] = useState('');
+  const [newSystemKind,setNewSystemKind] = useState<HvacSystemKind>('supply');
+  const [newEquipmentTag,setNewEquipmentTag] = useState('');
+  const [newFloor,setNewFloor] = useState('');
+  const [systemFilter,setSystemFilter] = useState('');
+  const isCompatible = (kind:HvacSystemKind, medium:'air'|'water') => kind==='other' || (medium==='water' ? ['chilled_water','hot_water'].includes(kind) : !['chilled_water','hot_water'].includes(kind));
+  const addSystem = () => {
+    const tag=newSystemTag.trim();
+    if(!tag || !newSystemName.trim() || systems.some(s=>s.tag.toLowerCase()===tag.toLowerCase()))return;
+    const item:HvacSystemRecord={id:crypto.randomUUID(),tag,name:newSystemName.trim(),kind:newSystemKind,equipmentTag:newEquipmentTag.trim(),floor:newFloor.trim()};
+    onUpdateSettings({...settings,hvacSystems:[...systems,item]});
+    setNewSystemTag('');setNewSystemName('');setNewEquipmentTag('');setNewFloor('');
+  };
+  const updateSystem = (id:string, patch:Partial<HvacSystemRecord>) => onUpdateSettings({...settings,hvacSystems:systems.map(s=>s.id===id?{...s,...patch}:s)});
+  const assignSystem = (medium:'air'|'water',id:string,value:string) => {
+    const key=medium==='air'?'ductSystemAssignments':'pipeSystemAssignments';
+    const next={...settings[key]};
+    if(value)next[id]=value;else delete next[id];
+    onUpdateSettings({...settings,[key]:next});
+  };
   const [reportTab, setReportTab] = useState('project');
   const reportTabs = [
     ['project',tr('Project','Projeto')],
@@ -264,6 +291,27 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
             {settings.companyLogo && <button type="button" className="border rounded px-3 py-2 text-xs" onClick={handleRemoveLogo}>{tr('Remove logo','Remover logotipo')}</button>}
             {logoUploadError && <span className="text-xs text-red-700">{logoUploadError}</span>}
           </div>
+        </section> : reportTab==='systems' ? <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+          <h2 className="font-bold text-slate-900">{tr('HVAC System Register','Cadastro de sistemas HVAC')}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <label>TAG<input className="block w-full border rounded p-2" value={newSystemTag} onChange={e=>setNewSystemTag(e.target.value)} placeholder="INS-01"/></label>
+            <label>{tr('System name','Nome do sistema')}<input className="block w-full border rounded p-2" value={newSystemName} onChange={e=>setNewSystemName(e.target.value)}/></label>
+            <label>{tr('System type','Tipo de sistema')}<select className="block w-full border rounded p-2" value={newSystemKind} onChange={e=>setNewSystemKind(e.target.value as HvacSystemKind)}>{systemKinds.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
+            <label>{tr('Equipment TAG','TAG do equipamento')}<input className="block w-full border rounded p-2" value={newEquipmentTag} onChange={e=>setNewEquipmentTag(e.target.value)}/></label>
+            <label>{tr('Floor / zone','Pavimento / zona')}<input className="block w-full border rounded p-2" value={newFloor} onChange={e=>setNewFloor(e.target.value)}/></label>
+          </div>
+          <button type="button" className="bg-blue-600 text-white rounded px-3 py-2 text-xs disabled:opacity-50" disabled={!newSystemTag.trim()||!newSystemName.trim()||systems.some(s=>s.tag.toLowerCase()===newSystemTag.trim().toLowerCase())} onClick={addSystem}>{tr('Add system','Adicionar sistema')}</button>
+          <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead className="bg-slate-100"><tr>{['TAG',tr('Name','Nome'),tr('Type','Tipo'),tr('Equipment','Equipamento'),tr('Floor','Pavimento'),tr('Sections','Trechos'),tr('Action','Ação')].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{systems.map(s=>{
+            const count=ductSections.filter(d=>settings.ductSystemAssignments?.[d.id]===s.id).length+pipeSections.filter(d=>settings.pipeSystemAssignments?.[d.id]===s.id).length;
+            return <tr key={s.id} className="border-b"><td className="p-2">{s.tag}</td><td><input className="border rounded p-1 w-32" value={s.name} onChange={e=>updateSystem(s.id,{name:e.target.value})}/></td><td>{systemKinds.find(([k])=>k===s.kind)?.[1]}</td><td><input className="border rounded p-1 w-24" value={s.equipmentTag} onChange={e=>updateSystem(s.id,{equipmentTag:e.target.value})}/></td><td><input className="border rounded p-1 w-24" value={s.floor} onChange={e=>updateSystem(s.id,{floor:e.target.value})}/></td><td>{count}</td><td><button type="button" disabled={count>0} className="text-red-700 disabled:opacity-30" onClick={()=>{const d=Object.fromEntries(Object.entries(settings.ductSystemAssignments??{}).filter(([,v])=>v!==s.id));const p=Object.fromEntries(Object.entries(settings.pipeSystemAssignments??{}).filter(([,v])=>v!==s.id));onUpdateSettings({...settings,hvacSystems:systems.filter(x=>x.id!==s.id),ductSystemAssignments:d,pipeSystemAssignments:p});if(systemFilter===s.id)setSystemFilter('');}}>{tr('Remove','Remover')}</button></td></tr>;
+          })}</tbody></table></div>
+          <h3 className="font-semibold">{tr('Assign network sections','Vincular trechos da rede')}</h3>
+          <label className="text-xs">{tr('Filter','Filtrar')}<select className="ml-2 border rounded p-1" value={systemFilter} onChange={e=>setSystemFilter(e.target.value)}><option value="">{tr('All sections','Todos os trechos')}</option><option value="unassigned">{tr('Unassigned','Sem sistema')}</option>{systems.map(s=><option key={s.id} value={s.id}>{s.tag}</option>)}</select></label>
+          <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead className="bg-slate-100"><tr>{[tr('Section','Trecho'),tr('Medium','Fluido'),tr('Flow (m³/h)','Vazão (m³/h)'),tr('Length (m)','Comprimento (m)'),tr('System','Sistema')].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{[
+            ...ductSections.map(s=>({id:s.id,name:s.name,medium:'air' as const,flow:s.airflowM3h,length:s.lengthM,assigned:settings.ductSystemAssignments?.[s.id]??''})),
+            ...pipeSections.map(s=>({id:s.id,name:s.name,medium:'water' as const,flow:s.flowRateM3h,length:s.lengthM,assigned:settings.pipeSystemAssignments?.[s.id]??''}))
+          ].filter(s=>!systemFilter||(systemFilter==='unassigned'?!s.assigned:s.assigned===systemFilter)).map(s=><tr key={s.medium+':'+s.id} className="border-b"><td className="p-2">{s.name}</td><td>{s.medium==='air'?tr('Air','Ar'):tr('Water','Água')}</td><td>{s.flow.toFixed(2)}</td><td>{s.length.toFixed(2)}</td><td><select className="border rounded p-1" value={s.assigned} onChange={e=>assignSystem(s.medium,s.id,e.target.value)}><option value="">{tr('Unassigned','Sem sistema')}</option>{systems.filter(x=>isCompatible(x.kind,s.medium)).map(x=><option key={x.id} value={x.id}>{x.tag} — {x.name}</option>)}</select></td></tr>)}</tbody></table></div>
+          <p className="text-xs text-slate-500">{tr('Assignments do not change sizing calculations. System flow and critical path require network topology in the next stage.','Os vínculos não alteram os cálculos de dimensionamento. A vazão do sistema e o caminho crítico dependem da topologia da rede na próxima etapa.')}</p>
         </section> : reportTab!=='report' ? <section className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
           <h2 className="font-bold text-slate-900">{reportTabs.find(([id])=>id===reportTab)?.[1]}</h2>
           <p className="text-sm text-slate-500">{tr('Reserved for the next development stages. Existing calculations and exports remain available in Report.','Área reservada para as próximas etapas de desenvolvimento. Os cálculos e exportações existentes continuam disponíveis em Relatório.')}</p>
