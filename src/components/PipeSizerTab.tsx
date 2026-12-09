@@ -14,16 +14,18 @@ import {
 } from '../utils/fittingCatalog';
 
 interface PipeSizerTabProps {
+  language?: 'en' | 'pt-BR';
   unitSystem: UnitSystem;
   installationType: InstallationType;
   onAddPipeSectionToNetwork?: (section: any) => void;
 }
 
-export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
+export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
   unitSystem,
   installationType,
   onAddPipeSectionToNetwork,
 }) => {
+  const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
   // Inputs
   const [flowRateM3h, setFlowRateM3h] = useState<number>(14.5); // ~64 GPM, 4.03 L/s
   const [pipeFlowUnit, setPipeFlowUnit] = useState<'m3h' | 'ls' | 'gpm'>('m3h');
@@ -289,7 +291,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
         </div>
         {showAddedBanner && (
           <div className="mt-3 p-2.5 bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 rounded flex items-center justify-between">
-            <span>Successfully added pipe section to active Hydronic Network Builder!</span>
+            <span>{tr("Successfully added pipe section to active Hydronic Network Builder!", "Trecho de tubulação adicionado à rede hidráulica!")}</span>
             <span className="font-semibold cursor-pointer" onClick={() => setShowAddedBanner(false)}>✕</span>
           </div>
         )}
@@ -353,15 +355,15 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
             {/* Calculated Thermodynamic Properties */}
             <div className="p-3 bg-slate-50 rounded-md border border-slate-200 grid grid-cols-3 gap-2 text-xs">
               <div>
-                <div className="text-[10px] text-slate-500 uppercase">Density (ρ)</div>
+                <div className="text-[10px] text-slate-500 uppercase">{tr("Density (ρ)", "Densidade (ρ)")}</div>
                 <div className="font-mono font-bold text-slate-800">{waterProps.density.toFixed(1)} kg/m³</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500 uppercase">Viscosity (μ)</div>
+                <div className="text-[10px] text-slate-500 uppercase">{tr("Viscosity (μ)", "Viscosidade (μ)")}</div>
                 <div className="font-mono font-bold text-slate-800">{(waterProps.dynamicViscosity * 1000).toFixed(3)} mPa·s</div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500 uppercase">Kinematic (ν)</div>
+                <div className="text-[10px] text-slate-500 uppercase">{tr("Kinematic (ν)", "Viscosidade cinemática (ν)")}</div>
                 <div className="font-mono font-bold text-slate-800">{(waterProps.kinematicViscosity * 1e6).toFixed(3)} mm²/s</div>
               </div>
             </div>
@@ -438,7 +440,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
 
             {/* Pipe Material */}
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1">Pipe Material Specification</label>
+              <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Pipe Material Specification", "Especificação do material da tubulação")}</label>
               <select
                 value={pipeMaterial}
                 onChange={(e) => {
@@ -468,7 +470,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
             {/* Nominal Pipe Size */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium text-slate-700 block mb-1">Nominal Pipe Size</label>
+                <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Nominal Pipe Size", "Diâmetro nominal")}</label>
                 <select
                   value={selectedNominalSize}
                   onChange={(e) => setSelectedNominalSize(e.target.value)}
@@ -498,15 +500,15 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
             {/* Geometry details */}
             <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs grid grid-cols-3 gap-2">
               <div>
-                <span className="text-slate-500">Outer Dia:</span>
+                <span className="text-slate-500">{tr("Outer Dia:", "Diâmetro externo:")}</span>
                 <div className="font-mono font-semibold">{pipeDim.outerDiameterMm} mm</div>
               </div>
               <div>
-                <span className="text-slate-500">Inner Dia:</span>
+                <span className="text-slate-500">{tr("Inner Dia:", "Diâmetro interno:")}</span>
                 <div className="font-mono font-semibold">{pipeDim.innerDiameterMm} mm</div>
               </div>
               <div>
-                <span className="text-slate-500">Wall Thk:</span>
+                <span className="text-slate-500">{tr("Wall Thk:", "Espessura da parede:")}</span>
                 <div className="font-mono font-semibold">{pipeDim.wallThicknessMm} mm</div>
               </div>
             </div>
@@ -524,7 +526,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
             {/* KPI Banner */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50 rounded-lg border border-slate-200 mb-4">
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Water Velocity</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Water Velocity", "Velocidade da água")}</div>
                 <div className={`text-base font-bold font-mono mt-0.5 ${isVelocityExceeded ? 'text-amber-600' : 'text-slate-900'}`}>
                   {hydResult.velocityMs.toFixed(2)} m/s
                 </div>
@@ -534,7 +536,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Head Loss Gradient</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Head Loss Gradient", "Perda de carga unitária")}</div>
                 <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
                   {(hydResult.unitHeadLossMM * 100).toFixed(2)} m/100m
                 </div>
@@ -544,7 +546,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Fittings Head Loss</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Fittings Head Loss", "Perda de carga nas conexões")}</div>
                 <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
                   {hydResult.minorHeadLossM.toFixed(2)} m
                 </div>
@@ -554,7 +556,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Total Section Head</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Total Section Head", "Perda total do trecho")}</div>
                 <div className="text-base font-bold font-mono text-blue-700 mt-0.5">
                   {hydResult.totalHeadLossM.toFixed(2)} m
                 </div>
@@ -567,7 +569,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
             {/* Velocity Standards Compliance Banner */}
             {isVelocityExceeded ? (
               <div className="p-3 bg-amber-50 border border-amber-200 text-xs text-amber-800 rounded-md mb-4 flex items-start gap-2">
-                <span className="font-bold shrink-0">Velocity Warning:</span>
+                <span className="font-bold shrink-0">{tr("Velocity Warning:", "Aviso de velocidade:")}</span>
                 <span>
                   Water velocity ({hydResult.velocityMs.toFixed(2)} m/s) exceeds the recommended limit for{' '}
                   <span className="font-semibold">{installationType}</span> installations ({velocityLimits.pipeMainMaxMs} m/s). Select a larger nominal pipe size to prevent erosive wear and water hammer noise.
@@ -576,48 +578,48 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
             ) : (
               <div className="p-3 bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 rounded-md mb-4 flex items-center justify-between">
                 <span>Velocity is within design standard for {installationType} installations (Max {velocityLimits.pipeMainMaxMs} m/s).</span>
-                <span className="font-semibold font-mono">Optimal Hydraulic Range</span>
+                <span className="font-semibold font-mono">{tr("Optimal Hydraulic Range", "Faixa hidráulica ideal")}</span>
               </div>
             )}
 
             {/* Detailed Hydraulic Mechanics Table */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs border-t border-slate-100 pt-3">
               <div>
-                <span className="text-slate-500">Reynolds Number (Re):</span>{' '}
+                <span className="text-slate-500">{tr("Reynolds Number (Re):", "Número de Reynolds (Re):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">
                   {Math.round(hydResult.reynolds).toLocaleString()} ({hydResult.reynolds > 4000 ? 'Turbulent' : 'Laminar'})
                 </span>
               </div>
               <div>
-                <span className="text-slate-500">Friction Factor (f):</span>{' '}
+                <span className="text-slate-500">{tr("Friction Factor (f):", "Fator de atrito (f):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydResult.frictionFactor.toFixed(4)}</span>
               </div>
               <div>
-                <span className="text-slate-500">Velocity Head (v²/2g):</span>{' '}
+                <span className="text-slate-500">{tr("Velocity Head (v²/2g):", "Altura cinética (v²/2g):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydResult.velocityHeadM.toFixed(3)} m</span>
               </div>
               <div>
-                <span className="text-slate-500">Straight Pipe Head:</span>{' '}
+                <span className="text-slate-500">{tr("Straight Pipe Head:", "Perda de carga distribuída:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydResult.headLossM.toFixed(2)} m ({Math.round(hydResult.pressureDropPa / 1000)} kPa)</span>
               </div>
               <div>
-                <span className="text-slate-500">Fittings Head:</span>{' '}
+                <span className="text-slate-500">{tr("Fittings Head:", "Perda de carga localizada:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydResult.minorHeadLossM.toFixed(2)} m</span>
               </div>
               <div>
-                <span className="text-slate-500">Total Pressure Loss:</span>{' '}
+                <span className="text-slate-500">{tr("Total Pressure Loss:", "Perda de pressão total:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{(hydResult.totalPressureDropPa / 1000).toFixed(2)} kPa ({Units.paToPsi(hydResult.totalPressureDropPa).toFixed(2)} psi)</span>
               </div>
               <div>
-                <span className="text-slate-500">Empty Pipe Weight:</span>{' '}
+                <span className="text-slate-500">{tr("Empty Pipe Weight:", "Peso da tubulação vazia:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydResult.emptyWeightKg.toFixed(1)} kg</span>
               </div>
               <div>
-                <span className="text-slate-500">Filled Operating Weight:</span>{' '}
+                <span className="text-slate-500">{tr("Filled Operating Weight:", "Peso operacional:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydResult.filledWeightKg.toFixed(1)} kg</span>
               </div>
               <div>
-                <span className="text-slate-500">Insulation Area:</span>{' '}
+                <span className="text-slate-500">{tr("Insulation Area:", "Área de isolamento:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydResult.insulationAreaM2.toFixed(1)} m²</span>
               </div>
             </div>
@@ -635,7 +637,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
                 </p>
               </div>
               <div className="text-left sm:text-right">
-                <span className="text-xs text-slate-500">Total Minor Loss:</span>{' '}
+                <span className="text-xs text-slate-500">{tr("Total Minor Loss:", "Perda localizada total:")}</span>{' '}
                 <span className="text-sm font-bold font-mono text-slate-900">
                   {hydResult.minorHeadLossM.toFixed(2)} m hd ({(hydResult.minorPressureDropPa / 1000).toFixed(1)} kPa)
                 </span>
@@ -684,7 +686,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
               {fittingInputMode === 'catalog' && (
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                   <div className="sm:col-span-8">
-                    <label className="text-xs font-medium text-slate-700 block mb-1">Select Valve / Fitting</label>
+                    <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Select Valve / Fitting", "Selecionar válvula / conexão")}</label>
                     <select
                       value={fittingToAddType}
                       onChange={(e) => setFittingToAddType(e.target.value)}
@@ -698,7 +700,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
                     </select>
                   </div>
                   <div className="sm:col-span-4">
-                    <label className="text-xs font-medium text-slate-700 block mb-1">Quantity</label>
+                    <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Quantity", "Quantidade")}</label>
                     <div className="flex items-center gap-2">
                       <input
                         type="number"
@@ -724,7 +726,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div className="sm:col-span-6">
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Custom Component Name</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Custom Component Name", "Nome do componente personalizado")}</label>
                       <input
                         type="text"
                         value={customFittingName}
@@ -734,7 +736,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Loss Coeff (K)</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Loss Coeff (K)", "Coeficiente de perda (K)")}</label>
                       <input
                         type="number"
                         step="0.05"
@@ -746,7 +748,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
                       />
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Quantity</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Quantity", "Quantidade")}</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="number"
@@ -779,7 +781,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div className="sm:col-span-5">
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Component Description</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Component Description", "Descrição do componente")}</label>
                       <input
                         type="text"
                         value={directFittingName}
@@ -838,7 +840,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({
                       </div>
                     </div>
                     <div className="sm:col-span-3">
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Quantity</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Quantity", "Quantidade")}</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="number"
