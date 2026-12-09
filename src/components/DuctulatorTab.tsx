@@ -1158,7 +1158,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
 
               <div>
                 <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Total Section ΔP", "Perda total do trecho ΔP")}</div>
-                <div className="text-base font-bold font-mono text-blue-700 mt-0.5">
+                <div className="text-base font-bold font-mono text-black mt-0.5">
                   {aerodynamicResult.totalDp.toFixed(1)} Pa
                 </div>
                 <div className="text-[11px] text-slate-500 font-mono">
