@@ -334,7 +334,7 @@ export const NetworkBuilderTab: React.FC<NetworkBuilderTabProps> = ({ language =
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              HVAC Air Duct Network ({ductSections.length} Sections)
+              {tr("HVAC Air Duct Network","Rede de dutos HVAC")} ({ductSections.length} {tr("Sections","trechos")})
             </button>
             <button
               onClick={() => {
@@ -347,7 +347,7 @@ export const NetworkBuilderTab: React.FC<NetworkBuilderTabProps> = ({ language =
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Hydronic Piping Network ({pipeSections.length} Sections)
+              {tr("Hydronic Piping Network","Rede de tubulações hidráulicas")} ({pipeSections.length} {tr("Sections","trechos")})
             </button>
           </div>
 
@@ -357,21 +357,21 @@ export const NetworkBuilderTab: React.FC<NetworkBuilderTabProps> = ({ language =
                 onClick={handleLoadOfficePreset}
                 className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded border border-slate-300 transition-colors"
               >
-                Load Office AHU Network Preset
+                {tr("Load Office AHU Network Preset", "Carregar rede de exemplo de UTA comercial")}
               </button>
             ) : (
               <button
                 onClick={handleLoadHospitalPipePreset}
                 className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded border border-slate-300 transition-colors"
               >
-                Load Hospital Chilled Water Preset
+                {tr("Load Hospital Chilled Water Preset", "Carregar exemplo de água gelada hospitalar")}
               </button>
             )}
             <button
               onClick={onGoToBoq}
               className="px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded transition-colors shadow-xs"
             >
-              View BOQ Bill of Quantities →
+              {tr("View BOQ Bill of Quantities →", "Ver lista de quantitativos →")}
             </button>
           </div>
         </div>
@@ -496,7 +496,7 @@ export const NetworkBuilderTab: React.FC<NetworkBuilderTabProps> = ({ language =
                   onClick={handleLoadOfficePreset}
                   className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md"
                 >
-                  Load Office AHU Network Preset
+                  {tr("Load Office AHU Network Preset", "Carregar rede de exemplo de UTA comercial")}
                 </button>
               </div>
             ) : (
@@ -745,7 +745,7 @@ export const NetworkBuilderTab: React.FC<NetworkBuilderTabProps> = ({ language =
                   onClick={handleLoadHospitalPipePreset}
                   className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-blue-600 rounded-md"
                 >
-                  Load Hospital Chilled Water Preset
+                  {tr("Load Hospital Chilled Water Preset", "Carregar exemplo de água gelada hospitalar")}
                 </button>
               </div>
             ) : (
