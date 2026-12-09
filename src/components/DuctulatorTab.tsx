@@ -45,6 +45,7 @@ function geometricCo(a:number,b:number,q:number,r:number,angle:number,vanes:numb
 
 
 interface DuctulatorTabProps {
+  language?: 'en' | 'pt-BR';
   unitSystem: UnitSystem;
   installationType: InstallationType;
   onAddDuctSectionToNetwork?: (section: any) => void;
@@ -53,10 +54,12 @@ interface DuctulatorTabProps {
 const STANDARD_ROUND_SIZES_MM = [100, 125, 150, 160, 200, 250, 315, 355, 400, 450, 500, 560, 630, 710, 800, 900, 1000, 1120, 1250];
 
 export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
+  language = 'en',
   unitSystem,
   installationType,
   onAddDuctSectionToNetwork,
 }) => {
+  const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
   // Sizing inputs
   const [airflowM3h, setAirflowM3h] = useState<number>(2400); // Canonical unit: m3/h (2400 m3/h = 666.7 L/s = 1412 CFM)
   const [flowUnit, setFlowUnit] = useState<'m3h' | 'ls' | 'cfm'>('m3h');
@@ -582,7 +585,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
 
               {/* Quick airflow presets adapted to selected unit */}
               <div className="flex items-center gap-1.5 mt-2 overflow-x-auto">
-                <span className="text-xs text-slate-400">Presets:</span>
+                <span className="text-xs text-slate-400">{tr("Presets:", "Predefinições:")}</span>
                 {flowUnit === 'ls' ? (
                   [150, 300, 600, 1000, 2000].map((flowLs) => (
                     <button
@@ -630,16 +633,16 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-semibold">Sizing Calculation Method</label>
+              <label className="block text-xs font-semibold">{tr("Sizing Calculation Method", "Método de dimensionamento")}</label>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {([{id:'friction',label:'Equal Friction',desc:'Airflow + friction target'},{id:'velocity',label:'Velocity Method',desc:'Airflow + desired velocity'},{id:'manual',label:'Manual Dimensions',desc:'Airflow + duct size'},{id:'combined',label:'Combined Constraints',desc:'Velocity + friction limit'}]).map(m => <button type="button" key={m.id} onClick={() => changeSizingMethod(m.id)} className={`p-2 rounded border text-left ${sizingMethod === m.id ? 'bg-blue-50 border-blue-400' : 'border-slate-200'}`}><div className="font-semibold">{m.label}</div><div className="text-slate-500">{m.desc}</div></button>)}
               </div>
             </div>
-            {sizingMethod === 'manual' && shape === 'round' && <label className="block text-xs font-semibold">Manual diameter (mm)<input type="number" min="50" value={manualDiameterMm} onChange={e => {const n=Number(e.target.value); if(Number.isFinite(n)&&n>=50)setManualDiameterMm(n);}} className="w-full border rounded p-2" /></label>}
+            {sizingMethod === 'manual' && shape === 'round' && <label className="block text-xs font-semibold">{tr("Manual diameter (mm)", "Diâmetro manual (mm)")}<input type="number" min="50" value={manualDiameterMm} onChange={e => {const n=Number(e.target.value); if(Number.isFinite(n)&&n>=50)setManualDiameterMm(n);}} className="w-full border rounded p-2" /></label>}
             {/* Target Friction Rate */}
             {sizingMethod === 'friction' && <div>
               <div className="flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5">
-                <span>Target Friction Rate (Pa/m)</span>
+                <span>{tr("Target Friction Rate (Pa/m)", "Perda de carga desejada (Pa/m)")}</span>
                 <span className="text-slate-500 font-mono">
                   {targetFrictionPaM.toFixed(2)} Pa/m · {Units.paMToInWg100ft(targetFrictionPaM).toFixed(3)} in.wg/100ft
                 </span>
@@ -699,7 +702,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-medium text-slate-700 block mb-1">Duct Material &amp; Roughness</label>
+              <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Duct Material & Roughness", "Material e rugosidade do duto")}</label>
               <select
                 value={ductMaterial}
                 onChange={(e) => setDuctMaterial(e.target.value as DuctMaterialType)}
@@ -728,7 +731,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   shape === 'rectangular' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Rectangular Duct
+                {tr("Rectangular Duct", "Duto retangular")}
               </button>
               <button
                 onClick={() => setShape('round')}
@@ -736,7 +739,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   shape === 'round' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Circular / Round Duct
+                {tr("Circular / Round Duct", "Duto circular")}
               </button>
             </div>
 
@@ -744,38 +747,38 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <button type="button" onClick={() => setRectLockMode('auto')} className={`p-2 rounded border ${!velocityLocked ? 'bg-blue-50 border-blue-400' : 'border-slate-200'}`}>Auto (Equal Friction)</button>
                 <button type="button" onClick={() => setRectLockMode('velocity')} className={`p-2 rounded border text-left transition-colors ${velocityLocked ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
-                    <div className="font-semibold">Lock Velocity</div>
-                    <div className="text-[10px] text-slate-500 font-normal">Fixed air velocity</div>
+                    <div className="font-semibold">{tr("Lock Velocity", "Bloquear velocidade")}</div>
+                    <div className="text-[10px] text-slate-500 font-normal">{tr("Fixed air velocity", "Velocidade fixa do ar")}</div>
                   </button>
               </div>
             )}
             {velocityLocked && (
               <div className="p-3 border border-blue-200 rounded space-y-2 text-xs">
-                <label className="block font-semibold">Locked Air Velocity (m/s)</label>
+                <label className="block font-semibold">{tr("Locked Air Velocity (m/s)", "Velocidade desejada do ar (m/s)")}</label>
                 <input type="number" min="0.1" step="0.1" value={lockedVelocityMs} onChange={e => { const v = Number(e.target.value); if (Number.isFinite(v) && v > 0) setLockedVelocityMs(v); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" />
-                {shape === 'rectangular' && <label className="block font-semibold">Dimension increment (mm)
+                {shape === 'rectangular' && <label className="block font-semibold">{tr("Dimension increment (mm)", "Incremento dimensional (mm)")}
                   <select value={dimensionIncrement} onChange={e => { setDimensionIncrement(Number(e.target.value)); setSelectedVelocitySize(null); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5">
                     {[5, 10, 25, 50].map(n => <option key={n} value={n}>{n} mm</option>)}
                   </select>
                 </label>}
                 {shape === 'rectangular' && <div className="space-y-1">
-                  <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={velocityHeightLocked} onChange={e => { setVelocityHeightLocked(e.target.checked); setSelectedVelocitySize(null); }} /> Lock Height with Velocity</label>
-                  {velocityHeightLocked && <label className="block">Height H (mm)
+                  <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={velocityHeightLocked} onChange={e => { setVelocityHeightLocked(e.target.checked); setSelectedVelocitySize(null); }} /> {tr("Lock Height with Velocity", "Bloquear altura com velocidade")}</label>
+                  {velocityHeightLocked && <label className="block">{tr("Height H (mm)", "Altura H (mm)")}
                     <input type="number" min="100" max="2000" step="10" value={velocityHeight} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 100 && n <= 2000) { setVelocityHeight(n); setSelectedVelocitySize(null); } }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5" />
                   </label>}
                 </div>}
                 {shape === 'rectangular' && !velocityHeightLocked && <div className="space-y-1">
-                  <label className="block font-semibold">Dimension Selection Priority
+                  <label className="block font-semibold">{tr("Dimension Selection Priority", "Prioridade de seleção dimensional")}
                     <select value={dimensionPriority} onChange={e => { setDimensionPriority(e.target.value === 'velocity' ? 'velocity' : 'balanced'); setSelectedVelocitySize(null); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5">
-                      <option value="balanced">Balanced Geometry</option>
-                      <option value="velocity">Original Velocity Priority</option>
+                      <option value="balanced">{tr("Balanced Geometry", "Geometria equilibrada")}</option>
+                      <option value="velocity">{tr("Original Velocity Priority", "Prioridade original de velocidade")}</option>
                     </select>
                   </label>
-                  {dimensionPriority === 'balanced' && <label className="block">Velocity tolerance (%)
+                  {dimensionPriority === 'balanced' && <label className="block">{tr("Velocity tolerance (%)", "Tolerância de velocidade (%)")}
                     <input type="number" min="0.5" max="5" step="0.5" value={velocityTolerance} onChange={e => { const n=Number(e.target.value); if(Number.isFinite(n)&&n>=0.5&&n<=5){setVelocityTolerance(n);setSelectedVelocitySize(null);} }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5"/>
                   </label>}
-                  {dimensionPriority === 'balanced' && <div className="text-slate-500">Prefers near-square sizes within tolerance and aspect ratio up to 2:1; otherwise uses original ranking. Friction limit always takes priority.</div>}
-                  {dimensionPriority === 'balanced' && velocitySize?.feasible && (Math.abs(velocitySize.velocity / lockedVelocityMs - 1) > velocityTolerance / 100 + 1e-12 || Math.max(velocitySize.w / velocitySize.h, velocitySize.h / velocitySize.w) > 2) && <div className="text-amber-700">Selected size is outside the balanced geometry preference.</div>}
+                  {dimensionPriority === 'balanced' && <div className="text-slate-500">{tr("Prefers near-square sizes within tolerance and aspect ratio up to 2:1; otherwise uses original ranking. Friction limit always takes priority.", "Prioriza dimensões próximas do quadrado dentro da tolerância e proporção de até 2:1; caso contrário, usa a classificação original. O limite de perda de carga sempre tem prioridade.")}</div>}
+                  {dimensionPriority === 'balanced' && velocitySize?.feasible && (Math.abs(velocitySize.velocity / lockedVelocityMs - 1) > velocityTolerance / 100 + 1e-12 || Math.max(velocitySize.w / velocitySize.h, velocitySize.h / velocitySize.w) > 2) && <div className="text-amber-700">{tr("Selected size is outside the balanced geometry preference.", "A dimensão selecionada está fora da preferência de geometria equilibrada.")}</div>}
                 </div>}
                 <div>Reference circular diameter (equal area): {(referenceDiameterM * 1000).toFixed(1)} mm</div>
                 <div>Reference circular friction: {referenceFriction.toFixed(3)} Pa/m</div>
@@ -788,22 +791,22 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   <input type="checkbox" checked={frictionLocked} onChange={e => {
                     if (e.target.checked) setLockedFrictionPaM(Math.max(0.001, aerodynamicResult.unitFrictionPaM));
                     setFrictionLocked(e.target.checked);
-                  }} /> Lock Friction (maximum Pa/m)
+                  }} /> {tr("Lock Friction (maximum Pa/m)", "Limitar perda de carga (máximo Pa/m)")}
                 </label>
-                {frictionLocked && <label className="block">Friction limit (Pa/m)
+                {frictionLocked && <label className="block">{tr("Friction limit (Pa/m)", "Limite de perda de carga (Pa/m)")}
                   <input type="number" min="0.001" step="0.001" value={lockedFrictionPaM} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n > 0) setLockedFrictionPaM(n); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 font-mono" />
                 </label>}
                 {velocitySize?.feasible === false && <div role="alert" className="text-red-700 font-semibold">No commercial size meets the friction limit within the available size range. Showing lowest-friction candidate; network export disabled.</div>}
                 <div className="overflow-x-auto">
-                  <div className="font-semibold mb-1">Recommended and alternative sizes</div>
+                  <div className="font-semibold mb-1">{tr("Recommended and alternative sizes", "Dimensões recomendadas e alternativas")}</div>
                   <table className="w-full text-xs text-left">
-                    <thead><tr><th>Size (mm)</th><th>m/s</th><th>Pa/m</th><th>Deviation</th></tr></thead>
+                    <thead><tr><th>{tr("Size (mm)", "Dimensão (mm)")}</th><th>m/s</th><th>Pa/m</th><th>{tr("Deviation", "Desvio")}</th></tr></thead>
                     <tbody>{velocityCandidates.map(c => <tr key={`${c.w}x${c.h}`}>
                       <td><button type="button" disabled={!c.feasible} onClick={() => setSelectedVelocitySize(`${c.w}x${c.h}`)} className={`border rounded px-1 py-1 ${velocitySize === c ? 'bg-blue-100 border-blue-500 font-bold' : 'border-slate-200'} disabled:opacity-50`}>{shape === 'round' ? `Ø ${c.w}` : `${c.w} × ${c.h}`}</button></td>
                       <td>{c.velocity.toFixed(3)}</td><td>{c.friction.toFixed(3)}</td><td>{((c.velocity / lockedVelocityMs - 1) * 100).toFixed(2)}%</td>
                     </tr>)}</tbody>
                   </table>
-                  <button type="button" onClick={() => setSelectedVelocitySize(null)} className="text-blue-700 underline mt-1">Use automatic recommendation</button>
+                  <button type="button" onClick={() => setSelectedVelocitySize(null)} className="text-blue-700 underline mt-1">{tr("Use automatic recommendation", "Usar recomendação automática")}</button>
                 </div>
                 <div className="text-slate-500">Commercial sizes prioritize proximity to desired velocity (which may be exceeded), with a small preference for compact sections. When locked, friction is a maximum, not an exact value. Darcy-Weisbach uses hydraulic diameter and actual velocity.</div>
               </div>
@@ -847,7 +850,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="font-semibold">Lock Height</div>
+                    <div className="font-semibold">{tr("Lock Height", "Bloquear altura")}</div>
                     <div className="text-[10px] text-slate-500 font-normal">For ceiling voids</div>
                   </button>
                   <button
@@ -858,7 +861,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="font-semibold">Lock Width</div>
+                    <div className="font-semibold">{tr("Lock Width", "Bloquear largura")}</div>
                     <div className="text-[10px] text-slate-500 font-normal">For shafts &amp; risers</div>
                   </button>
                   <button
@@ -869,7 +872,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                         : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="font-semibold">Lock Ratio</div>
+                    <div className="font-semibold">{tr("Lock Ratio", "Bloquear proporção")}</div>
                     <div className="text-[10px] text-slate-500 font-normal">Aspect ratio slider</div>
                   </button>
                   <button
@@ -884,8 +887,8 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                     <div className="text-[10px] text-slate-500 font-normal">Directly specify both W &amp; H to evaluate existing sizes</div>
                   </button>
                   <button type="button" onClick={() => setRectLockMode('velocity')} className={`p-2 rounded border text-left transition-colors ${velocityLocked ? 'bg-blue-50 border-blue-400 text-blue-900 font-bold' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'}`}>
-                    <div className="font-semibold">Lock Velocity</div>
-                    <div className="text-[10px] text-slate-500 font-normal">Fixed air velocity</div>
+                    <div className="font-semibold">{tr("Lock Velocity", "Bloquear velocidade")}</div>
+                    <div className="text-[10px] text-slate-500 font-normal">{tr("Fixed air velocity", "Velocidade fixa do ar")}</div>
                   </button>
                 </div>
 
@@ -899,7 +902,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                 {rectLockMode === 'manual' && (
                   <div className="grid grid-cols-2 gap-3 pt-2">
                     <div>
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Custom Width (W)</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Custom Width (W)", "Largura personalizada (W)")}</label>
                       <div className="flex items-center gap-1.5">
                         <input
                           type="number"
@@ -912,7 +915,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Custom Height (H)</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Custom Height (H)", "Altura personalizada (H)")}</label>
                       <div className="flex items-center gap-1.5">
                         <input
                           type="number"
@@ -1007,7 +1010,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             {/* Sizing Summary Header Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 bg-slate-50 rounded-lg border border-slate-200 mb-4">
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Dimensions</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Dimensions", "Dimensões")}</div>
                 <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
                   {shape === 'round' ? `Ø ${nearestStdDiaMm} mm` : `${widthMm} × ${heightMm} mm`}
                 </div>
@@ -1017,7 +1020,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Air Velocity</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Air Velocity", "Velocidade do ar")}</div>
                 <div className={`text-base font-bold font-mono mt-0.5 ${isVelocityExceeded ? 'text-amber-600' : 'text-slate-900'}`}>
                   {aerodynamicResult.velocityMs.toFixed(2)} m/s
                 </div>
@@ -1027,7 +1030,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Unit Friction</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Unit Friction", "Perda de carga unitária")}</div>
                 <div className="text-base font-bold font-mono text-slate-900 mt-0.5">
                   {aerodynamicResult.unitFrictionPaM.toFixed(2)} Pa/m
                 </div>
@@ -1037,7 +1040,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 uppercase tracking-wider">Total Section ΔP</div>
+                <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Total Section ΔP", "Perda total do trecho ΔP")}</div>
                 <div className="text-base font-bold font-mono text-blue-700 mt-0.5">
                   {aerodynamicResult.totalDp.toFixed(1)} Pa
                 </div>
@@ -1202,7 +1205,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                       </select>
                     </div>
                     <div className="sm:col-span-4">
-                      <label className="text-xs font-medium text-slate-700 block mb-1">Quantity</label>
+                      <label className="text-xs font-medium text-slate-700 block mb-1">{tr("Quantity", "Quantidade")}</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="number"
@@ -1226,21 +1229,21 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
 
                   {isGeometric(fittingToAddType) && (
                     <div className="border-t pt-3 space-y-2 text-xs">
-                      <strong>Geometric Calculation (Experimental)</strong>
-                      <label className="block">Airflow (m³/h)<input className="w-full border rounded p-1" type="number" min="1" step="any" value={fittingAirflowInput === '' ? airflowM3h : fittingAirflowInput} onChange={e=>setFittingAirflowInput(e.target.value === '' ? '0' : e.target.value)}/></label>
-                      <button type="button" className="text-blue-700 underline" onClick={()=>setFittingAirflowInput('')}>Use main duct airflow</button>
+                      <strong>{tr("Geometric Calculation (Experimental)", "Cálculo geométrico (experimental)")}</strong>
+                      <label className="block">{tr("Airflow (m³/h)", "Vazão de ar (m³/h)")}<input className="w-full border rounded p-1" type="number" min="1" step="any" value={fittingAirflowInput === '' ? airflowM3h : fittingAirflowInput} onChange={e=>setFittingAirflowInput(e.target.value === '' ? '0' : e.target.value)}/></label>
+                      <button type="button" className="text-blue-700 underline" onClick={()=>setFittingAirflowInput('')}>{tr("Use main duct airflow", "Usar vazão do duto principal")}</button>
                       <p>Local velocity: {fittingVelocity.toFixed(2)} m/s</p>
                       <div className="grid grid-cols-2 gap-2">
-                        <label>Width B (mm)<input className="w-full border rounded p-1" type="number" min="1" value={fittingWidthInput === '' ? widthMm : fittingWidthInput} onChange={e=>setFittingWidthInput(e.target.value === '' ? '0' : e.target.value)}/></label>
-                        <label>Height A (mm)<input className="w-full border rounded p-1" type="number" min="1" value={fittingHeightInput === '' ? heightMm : fittingHeightInput} onChange={e=>setFittingHeightInput(e.target.value === '' ? '0' : e.target.value)}/></label>
+                        <label>{tr("Width B (mm)", "Largura B (mm)")}<input className="w-full border rounded p-1" type="number" min="1" value={fittingWidthInput === '' ? widthMm : fittingWidthInput} onChange={e=>setFittingWidthInput(e.target.value === '' ? '0' : e.target.value)}/></label>
+                        <label>{tr("Height A (mm)", "Altura A (mm)")}<input className="w-full border rounded p-1" type="number" min="1" value={fittingHeightInput === '' ? heightMm : fittingHeightInput} onChange={e=>setFittingHeightInput(e.target.value === '' ? '0' : e.target.value)}/></label>
                       </div>
-                      <button type="button" className="text-blue-700 underline" onClick={()=>{setFittingWidthInput('');setFittingHeightInput('');}}>Use main duct dimensions</button>
+                      <button type="button" className="text-blue-700 underline" onClick={()=>{setFittingWidthInput('');setFittingHeightInput('');}}>{tr("Use main duct dimensions", "Usar dimensões do duto principal")}</button>
                       <div className="grid grid-cols-3 gap-2">
-                        <label>Radius R (mm)<input className="w-full border rounded p-1" type="number" min="1" value={radiusMm} onChange={e=>setRadiusMm(Number(e.target.value))}/></label>
-                        <label>Angle<select className="w-full border rounded p-1" value={elbowAngle} onChange={e=>setElbowAngle(Number(e.target.value))}>{[30,45,60,90].map(x=><option key={x} value={x}>{x}°</option>)}</select></label>
-                        <label>Turning vanes<select className="w-full border rounded p-1" value={vanes} onChange={e=>setVanes(Number(e.target.value))}>{[0,1,2,3].map(x=><option key={x} value={x}>{x}</option>)}</select></label>
+                        <label>{tr("Radius R (mm)", "Raio R (mm)")}<input className="w-full border rounded p-1" type="number" min="1" value={radiusMm} onChange={e=>setRadiusMm(Number(e.target.value))}/></label>
+                        <label>{tr("Angle", "Ângulo")}<select className="w-full border rounded p-1" value={elbowAngle} onChange={e=>setElbowAngle(Number(e.target.value))}>{[30,45,60,90].map(x=><option key={x} value={x}>{x}°</option>)}</select></label>
+                        <label>{tr("Turning vanes", "Aletas direcionadoras")}<select className="w-full border rounded p-1" value={vanes} onChange={e=>setVanes(Number(e.target.value))}>{[0,1,2,3].map(x=><option key={x} value={x}>{x}</option>)}</select></label>
                       </div>
-                      {geometricCo(fittingHeightMm,fittingWidthMm,fittingAirflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity) === null ? <p className="text-red-700">Outside experimental range. Cannot add fitting.</p> : <p>Unit pressure drop: {(geometricCo(fittingHeightMm,fittingWidthMm,fittingAirflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity)!*fittingPv).toFixed(2)} Pa</p>}
+                      {geometricCo(fittingHeightMm,fittingWidthMm,fittingAirflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity) === null ? <p className="text-red-700">{tr("Outside experimental range. Cannot add fitting.", "Fora da faixa experimental. Não é possível adicionar a conexão.")}</p> : <p>Unit pressure drop: {(geometricCo(fittingHeightMm,fittingWidthMm,fittingAirflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity)!*fittingPv).toFixed(2)} Pa</p>}
                       <p>Empirical reference data; not a verified normative calculation. Vaned curves have restricted geometry and airflow ranges.</p>
                     </div>
                   )}
@@ -1348,24 +1351,24 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="text-slate-700 font-medium block mb-1">Category</label>
+                    <label className="text-slate-700 font-medium block mb-1">{tr("Category", "Categoria")}</label>
                     <select
                       value={customAccessoryCategory}
                       onChange={(e) => setCustomAccessoryCategory(e.target.value)}
                       className="w-full bg-white border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
                     >
-                      <option value="filter">Filter</option>
-                      <option value="coil">Coil / Heater</option>
-                      <option value="silencer">Silencer</option>
-                      <option value="louvre">Louvre</option>
-                      <option value="damper">Damper</option>
-                      <option value="terminal">Diffuser</option>
-                      <option value="custom">Custom</option>
+                      <option value="filter">{tr("Filter", "Filtro")}</option>
+                      <option value="coil">{tr("Coil / Heater", "Serpentina / aquecedor")}</option>
+                      <option value="silencer">{tr("Silencer", "Atenuador acústico")}</option>
+                      <option value="louvre">{tr("Louvre", "Veneziana")}</option>
+                      <option value="damper">{tr("Damper", "Registro")}</option>
+                      <option value="terminal">{tr("Diffuser", "Difusor")}</option>
+                      <option value="custom">{tr("Custom", "Personalizado")}</option>
                     </select>
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="text-slate-700 font-medium block mb-1">Qty</label>
+                    <label className="text-slate-700 font-medium block mb-1">{tr("Qty", "Qtd.")}</label>
                     <input
                       type="number"
                       min="1"
