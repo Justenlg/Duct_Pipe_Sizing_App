@@ -119,6 +119,46 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
     next[id]=link;
     onUpdateSettings({...settings,[key]:next});
   };
+  const [criticalSystem,setCriticalSystem]=useState('');
+  const [flowTolerance,setFlowTolerance]=useState(2);
+  const criticalResult=useMemo(()=>{
+    const ns=(settings.networkNodes??[]).filter(n=>n.systemId===criticalSystem);
+    const edges=[
+      ...ductSections.filter(s=>settings.ductSystemAssignments?.[s.id]===criticalSystem).map(s=>({id:'air:'+s.id,name:s.name,medium:'air',flow:s.airflowM3h,loss:s.totalPressureDropPa,link:settings.ductNetworkLinks?.[s.id]})),
+      ...pipeSections.filter(s=>settings.pipeSystemAssignments?.[s.id]===criticalSystem).map(s=>({id:'water:'+s.id,name:s.name,medium:'water',flow:s.flowRateM3h,loss:s.totalHeadLossM,link:settings.pipeNetworkLinks?.[s.id]}))
+    ];
+    const errors:string[]=[];
+    const result={errors,edges,paths:[] as {start:string;end:string;loss:number;sections:string[];flow:number}[],balances:[] as {tag:string;incoming:number;outgoing:number;deviation:number}[],medium:edges[0]?.medium??'air'};
+    if(!criticalSystem)return result;
+    if(!edges.length){errors.push('empty');return result;}
+    if(edges.some(e=>e.medium!==result.medium)){errors.push('mixed');return result;}
+    const ids=new Set(ns.map(n=>n.id));
+    if(edges.some(e=>!e.link||!ids.has(e.link.fromNodeId)||!ids.has(e.link.toNodeId)||e.link.fromNodeId===e.link.toNodeId||!Number.isFinite(e.loss)||e.loss<0||!Number.isFinite(e.flow)||e.flow<=0)){errors.push('invalid');return result;}
+    const used=ns.filter(n=>edges.some(e=>e.link!.fromNodeId===n.id||e.link!.toNodeId===n.id));
+    if(used.length!==ns.length)errors.push('unused');
+    const incoming=(id:string)=>edges.filter(e=>e.link!.toNodeId===id);
+    const outgoing=(id:string)=>edges.filter(e=>e.link!.fromNodeId===id);
+    const roots=used.filter(n=>!incoming(n.id).length);
+    const ends=used.filter(n=>!outgoing(n.id).length);
+    const degrees=new Map(used.map(n=>[n.id,incoming(n.id).length]));
+    const queue=roots.map(n=>n.id),order:string[]=[];
+    for(let i=0;i<queue.length;i++){const id=queue[i];order.push(id);for(const e of outgoing(id)){const to=e.link!.toNodeId;const d=degrees.get(to)!-1;degrees.set(to,d);if(d===0)queue.push(to);}}
+    if(order.length!==used.length){errors.push('cycle');return result;}
+    const visited=new Set<string>();const walk=[used[0].id];for(let i=0;i<walk.length;i++){const id=walk[i];if(visited.has(id))continue;visited.add(id);for(const e of [...incoming(id),...outgoing(id)]){const other=e.link!.fromNodeId===id?e.link!.toNodeId:e.link!.fromNodeId;if(!visited.has(other))walk.push(other);}}
+    if(visited.size!==used.length)errors.push('disconnected');
+    if(roots.length!==1&&ends.length!==1)errors.push('multiple');
+    if([...roots,...ends].some(n=>n.kind==='junction'))errors.push('boundary');
+    for(const n of used){const ins=incoming(n.id),outs=outgoing(n.id);if(!ins.length||!outs.length)continue;const a=ins.reduce((s,e)=>s+e.flow,0),b=outs.reduce((s,e)=>s+e.flow,0);const deviation=100*Math.abs(a-b)/Math.max(a,b);result.balances.push({tag:n.tag,incoming:a,outgoing:b,deviation});if(deviation>flowTolerance&&!errors.includes('balance'))errors.push('balance');}
+    if(errors.length)return result;
+    for(const root of roots){
+      const best=new Map<string,{loss:number;sections:string[];flow:number}>();
+      best.set(root.id,{loss:0,sections:[],flow:0});
+      for(const id of order){const prev=best.get(id);if(!prev)continue;for(const e of outgoing(id)){const to=e.link!.toNodeId,loss=prev.loss+e.loss;if(!best.has(to)||loss>best.get(to)!.loss)best.set(to,{loss,sections:[...prev.sections,e.name],flow:e.flow});}}
+      for(const end of ends){const p=best.get(end.id);if(p)result.paths.push({start:root.tag,end:end.tag,...p,flow:roots.length>1?outgoing(root.id).reduce((s,e)=>s+e.flow,0):p.flow});}
+    }
+    result.paths.sort((a,b)=>b.loss-a.loss);
+    return result;
+  },[criticalSystem,flowTolerance,settings,ductSections,pipeSections]);
   const [reportTab, setReportTab] = useState('project');
   const reportTabs = [
     ['project',tr('Project','Projeto')],
@@ -386,6 +426,31 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
             <div className="flex flex-wrap gap-3">{systems.map(s=><label key={s.id}><input type="checkbox" checked={e.systemIds.includes(s.id)} disabled={e.systemIds.includes(s.id)&&(settings.networkNodes??[]).some(n=>n.systemId===s.id&&n.equipmentId===e.id)} onChange={v=>saveEquipment(e.id,{systemIds:v.target.checked?[...e.systemIds,s.id]:e.systemIds.filter(id=>id!==s.id)})}/> {s.tag} — {s.name}</label>)}</div>
           </div>;})}
           <p className="text-xs text-slate-500">{tr('Equipment can serve air and water systems. Connections and performance must be verified separately.','Um equipamento pode atender sistemas de ar e água. As conexões e o desempenho devem ser verificados separadamente.')}</p>
+        </section> : reportTab==='calculations' ? <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <h2 className="font-bold">{tr('Critical Path Calculation','Cálculo do caminho crítico')}</h2>
+          <div className="grid sm:grid-cols-2 gap-3 text-xs">
+            <label>{tr('System','Sistema')}<select className="block w-full border rounded p-2" value={criticalSystem} onChange={e=>setCriticalSystem(e.target.value)}><option value="">{tr('Select a system','Selecione um sistema')}</option>{systems.map(s=><option key={s.id} value={s.id}>{s.tag} — {s.name}</option>)}</select></label>
+            <label>{tr('Flow balance tolerance (%)','Tolerância de balanço de vazão (%)')}<input type="number" min="0" max="10" step="0.5" className="block w-full border rounded p-2" value={flowTolerance} onChange={e=>setFlowTolerance(Math.min(10,Math.max(0,Number(e.target.value)||0)))}/></label>
+          </div>
+          {criticalSystem&&<>
+            {criticalResult.errors.map(code=><p key={code} className="text-xs text-red-700">{({
+              empty:tr('No assigned sections.','Nenhum trecho vinculado.'),
+              mixed:tr('Air and water cannot share a calculation.','Ar e água não podem compartilhar um cálculo.'),
+              invalid:tr('Incomplete connections or invalid flow/loss.','Conexões incompletas ou vazão/perda inválida.'),
+              unused:tr('Unused network nodes.','Existem nós sem conexão.'),
+              cycle:tr('Directed cycle detected; loop analysis is not supported.','Ciclo direcionado detectado; análise de malhas não suportada.'),
+              disconnected:tr('Disconnected network.','Rede desconectada.'),
+              multiple:tr('Multiple sources and sinks require separate network analysis.','Múltiplas origens e destinos exigem análise separada.'),
+              boundary:tr('A junction cannot be an open network endpoint.','Uma junção não pode ser uma extremidade aberta.'),
+              balance:tr('Flow imbalance exceeds tolerance.','Desequilíbrio de vazão acima da tolerância.')
+            } as Record<string,string>)[code]}</p>)}
+            {criticalResult.balances.length>0&&<div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr>{[tr('Node','Nó'),tr('In (m³/h)','Entrada (m³/h)'),tr('Out (m³/h)','Saída (m³/h)'),tr('Deviation','Desvio')].map(x=><th key={x} className="p-2">{x}</th>)}</tr></thead><tbody>{criticalResult.balances.map(b=><tr key={b.tag} className="border-t"><td>{b.tag}</td><td>{b.incoming.toFixed(2)}</td><td>{b.outgoing.toFixed(2)}</td><td className={b.deviation>flowTolerance?'text-red-700':'text-emerald-700'}>{b.deviation.toFixed(2)}%</td></tr>)}</tbody></table></div>}
+            {criticalResult.paths.length>0&&<>
+              <div className="bg-blue-50 rounded p-4"><p className="text-xs">{tr('Maximum calculated path loss','Maior perda de carga calculada no percurso')}</p><strong className="text-2xl">{criticalResult.paths[0].loss.toFixed(2)} {criticalResult.medium==='air'?'Pa':'m'}</strong><p className="text-xs">{criticalResult.paths[0].start} → {criticalResult.paths[0].end}</p></div>
+              <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr>{[tr('Route','Percurso'),tr('Sections','Trechos'),tr('Endpoint flow (m³/h)','Vazão na extremidade (m³/h)'),tr('Loss','Perda')].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{criticalResult.paths.map((p,i)=><tr key={i} className="border-t"><td>{p.start} → {p.end}</td><td>{p.sections.join(' → ')}</td><td>{p.flow.toFixed(2)}</td><td>{p.loss.toFixed(2)} {criticalResult.medium==='air'?'Pa':'m'}</td></tr>)}</tbody></table></div>
+            </>}
+            <p className="text-xs text-amber-700">{tr('Uses existing section losses only. Hydraulic results are partial path losses, not complete pump head. Equipment losses, static elevation where applicable, and supply/return circuit pairing are not included automatically.','Utiliza apenas as perdas existentes dos trechos. Resultados hidráulicos são perdas parciais do percurso, não altura manométrica completa. Perdas de equipamentos, desnível quando aplicável e pareamento avanço/retorno não são incluídos automaticamente.')}</p>
+          </>}
         </section> : reportTab!=='report' ? <section className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
           <h2 className="font-bold text-slate-900">{reportTabs.find(([id])=>id===reportTab)?.[1]}</h2>
           <p className="text-sm text-slate-500">{tr('Reserved for the next development stages. Existing calculations and exports remain available in Report.','Área reservada para as próximas etapas de desenvolvimento. Os cálculos e exportações existentes continuam disponíveis em Relatório.')}</p>
