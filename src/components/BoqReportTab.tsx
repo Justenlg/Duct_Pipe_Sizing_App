@@ -547,7 +547,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  Total Duct Static Drop
+                  {tr("Total Duct Static Drop", "Perda de pressão estática total dos dutos")}
                 </div>
                 <div className="text-xl font-bold font-mono text-slate-900 mt-1">
                   {totalDuctStaticPa.toFixed(0)} Pa
@@ -559,7 +559,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
 
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  Hydronic Total Head Loss
+                  {tr("Hydronic Total Head Loss", "Perda de carga total da rede hidráulica")}
                 </div>
                 <div className="text-xl font-bold font-mono text-slate-900 mt-1">
                   {totalPipeHeadM.toFixed(2)} m
@@ -571,7 +571,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
 
               <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  Sheet Metal Weight
+                  {tr("Sheet Metal Weight", "Peso das chapas metálicas")}
                 </div>
                 <div className="text-xl font-bold font-mono text-slate-900 mt-1">
                   {Math.round(totalDuctWeightKg).toLocaleString()} kg
@@ -585,9 +585,9 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
                 <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                   {reportOptions.includeBoq
                     ? reportOptions.includeBoqPricing !== false
-                      ? 'Project Material Estimate'
-                      : 'Total Takeoff Line Items'
-                    : 'Total Conduit Length'}
+                      ? tr("Project Material Estimate", "Estimativa de materiais do projeto")
+                      : tr("Total Takeoff Line Items", "Total de itens do quantitativo")
+                    : tr("Total Conduit Length", "Comprimento total das redes")}
                 </div>
                 <div className="text-xl font-bold font-mono text-blue-700 mt-1">
                   {reportOptions.includeBoq
@@ -599,7 +599,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
                 <div className="text-xs text-slate-500">
                   {reportOptions.includeBoq
                     ? reportOptions.includeBoqPricing !== false
-                      ? `${boqItems.length} Takeoff Line Items`
+                      ? `${boqItems.length} ${tr('Takeoff Line Items','itens do quantitativo')}`
                       : `Unpriced Material Takeoff · ${(totalDuctLengthM + totalPipeLengthM).toFixed(1)}m total`
                     : `${ductSections.length} Ducts · ${pipeSections.length} Pipes`}
                 </div>
@@ -741,18 +741,18 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
               <div>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                   <span>
-                    3. Consolidated Bill of Quantities (BOQ) -{' '}
+                    {tr("3. Consolidated Bill of Quantities (BOQ) -", "3. Lista consolidada de quantitativos (BOQ) —")}{' '}
                     {reportOptions.includeBoqPricing !== false
-                      ? 'Commercial Takeoff & Pricing'
-                      : 'Unpriced Material Takeoff'}
+                      ? tr("Commercial Takeoff & Pricing", "Quantitativos e orçamento")
+                      : tr("Unpriced Material Takeoff", "Quantitativos sem preços")}
                   </span>
                   <span className="text-[11px] font-normal normal-case text-slate-500 font-mono">
-                    ({filteredItems.length} items)
+                    ({filteredItems.length} {tr('items','itens')})
                   </span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {reportOptions.includeBoqPricing !== false
-                    ? 'Itemized schedule of ductwork, fittings, fire dampers, hydronic piping, and valves with unit rates and extended budgets.'
+                    ? tr("Itemized schedule of ductwork, fittings, fire dampers, hydronic piping, and valves with unit rates and extended budgets.", "Lista detalhada de dutos, conexões, registros corta-fogo, tubulações hidráulicas e válvulas, com preços unitários e totais.")
                     : 'Unpriced engineering material takeoff with specifications, quantities, and weight schedules for tender / procurement.'}
                 </p>
               </div>
@@ -761,7 +761,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
               <div className="flex items-center gap-2">
                 <input
                   type="text"
-                  placeholder="Search items..."
+                  placeholder={tr("Search items...", "Pesquisar itens...")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="bg-slate-50 border border-slate-300 rounded px-2.5 py-1 text-xs text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -773,7 +773,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
             <div className="flex items-center gap-1 overflow-x-auto pb-1">
               {categories.map((cat) => (
                 <button
-                  key={cat}
+                  key={language === 'pt-BR' ? ({"All":"Todos","Weather Louvres":"Venezianas externas","Filters":"Filtros","Silencers":"Atenuadores acústicos","Diffusers & Grilles":"Difusores e grelhas","Dampers & VCD":"Registros e VCD","Coils & Heaters":"Serpentinas e aquecedores","Elbows & Bends":"Curvas","Ductwork":"Dutos","Duct Fittings":"Conexões de dutos","Piping":"Tubulações","Pipe Fittings & Valves":"Conexões e válvulas","Insulation & Accessories":"Isolamento e acessórios"} as Record<string,string>)[cat] ?? cat : cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-2.5 py-0.5 text-xs rounded-md whitespace-nowrap transition-colors cursor-pointer ${
                     selectedCategory === cat
@@ -820,7 +820,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
                         colSpan={reportOptions.includeBoqPricing !== false ? 8 : 7}
                         className="py-6 text-center text-slate-500"
                       >
-                        No items match the selected filter.
+                        {tr("No items match the selected filter.", "Nenhum item corresponde ao filtro selecionado.")}
                       </td>
                     </tr>
                   ) : (
@@ -873,7 +873,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
                   {reportOptions.includeBoqPricing !== false ? (
                     <tr className="bg-slate-50 border-t-2 border-slate-200 font-bold text-slate-900">
                       <td colSpan={3} className="py-3 px-3 text-right uppercase tracking-wider text-[11px] text-slate-500">
-                        Total Project Material Takeoff
+                        {tr("Total Project Material Takeoff", "Quantitativo total de materiais do projeto")}
                       </td>
                       <td colSpan={2}></td>
                       <td className="py-3 px-3 text-right font-mono">
@@ -910,14 +910,14 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
               <div className="w-2.5 sm:w-3 bg-[#0a192f] shrink-0" />
               <div className="flex-1 bg-[#f0f4f8] px-4 py-2 flex items-center justify-between">
                 <span className="font-extrabold text-[#0a192f] text-sm tracking-wider uppercase">
-                  APPROVALS
+                  {tr("APPROVALS", "APROVAÇÕES")}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowReportConfigModal(true)}
                   className="text-xs font-semibold text-blue-600 hover:text-blue-800 underline cursor-pointer"
                 >
-                  Edit Signatories
+                  {tr("Edit Signatories", "Editar responsáveis")}
                 </button>
               </div>
             </div>
@@ -927,7 +927,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
               {/* Box 1: PREPARED BY */}
               <div className="rounded-lg border-2 border-[#cbd5e1] bg-white p-4 shadow-2xs space-y-2.5">
                 <div className="font-extrabold text-[#0a192f] text-xs uppercase tracking-wider">
-                  PREPARED BY
+                  {tr("PREPARED BY", "ELABORADO POR")}
                 </div>
                 <div className="space-y-2 text-xs text-slate-700">
                   <div className="flex items-center gap-2">
@@ -954,7 +954,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
               {/* Box 2: CHECKED BY */}
               <div className="rounded-lg border-2 border-[#cbd5e1] bg-white p-4 shadow-2xs space-y-2.5">
                 <div className="font-extrabold text-[#0a192f] text-xs uppercase tracking-wider">
-                  CHECKED BY
+                  {tr("CHECKED BY", "VERIFICADO POR")}
                 </div>
                 <div className="space-y-2 text-xs text-slate-700">
                   <div className="flex items-center gap-2">
@@ -981,7 +981,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
               {/* Box 3: APPROVED BY */}
               <div className="rounded-lg border-2 border-[#cbd5e1] bg-white p-4 shadow-2xs space-y-2.5">
                 <div className="font-extrabold text-[#0a192f] text-xs uppercase tracking-wider">
-                  APPROVED BY
+                  {tr("APPROVED BY", "APROVADO POR")}
                 </div>
                 <div className="space-y-2 text-xs text-slate-700">
                   <div className="flex items-center gap-2">
