@@ -25,6 +25,7 @@ import {
   DEFAULT_APPROVAL_BLOCK,
   DEFAULT_REPORT_OPTIONS,
 } from '../utils/exportBoq';
+import { TechnicalReportPanel } from './TechnicalReportPanel';
 import { Units } from '../utils/fluidMechanics';
 import {
   FileDown,
@@ -148,7 +149,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
   };
   const [criticalSystem,setCriticalSystem]=useState('');
   const [flowTolerance,setFlowTolerance]=useState(2);
-  const criticalResult=useMemo(()=>{
+  const calculateCriticalResult=(criticalSystem:string)=>{
     const ns=(settings.networkNodes??[]).filter(n=>n.systemId===criticalSystem);
     const edges=[
       ...ductSections.filter(s=>settings.ductSystemAssignments?.[s.id]===criticalSystem).map(s=>({id:'air:'+s.id,name:s.name,medium:'air',flow:s.airflowM3h,loss:s.totalPressureDropPa,link:settings.ductNetworkLinks?.[s.id]})),
@@ -185,7 +186,8 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
     }
     result.paths.sort((a,b)=>b.loss-a.loss);
     return result;
-  },[criticalSystem,flowTolerance,settings,ductSections,pipeSections]);
+  };
+  const criticalResult=useMemo(()=>calculateCriticalResult(criticalSystem),[criticalSystem,flowTolerance,settings,ductSections,pipeSections]);
   const [reportTab, setReportTab] = useState('project');
   const reportTabs = [
     ['project',tr('Project','Projeto')],
@@ -499,7 +501,8 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
           <button type="button" className="border rounded px-3 py-2 text-xs" onClick={()=>setReportTab('report')}>{tr('Open existing report','Abrir relatório existente')}</button>
         </section> : null}
       </div>
-      <div className={reportTab==='report'?'space-y-6':'hidden print:block'}>
+      {reportTab==='report' && <TechnicalReportPanel settings={settings} ducts={ductSections} pipes={pipeSections} language={language} tolerance={flowTolerance} analyze={calculateCriticalResult} tag={sectionTag}/>}
+      <div className="hidden print:block">
       {/* Top Header & Report Controls */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
