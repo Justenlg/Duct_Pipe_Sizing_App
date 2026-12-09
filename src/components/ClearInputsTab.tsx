@@ -187,11 +187,11 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900">{tr("Clear & Reset Inputs", "Limpar e redefinir dados")}</h1>
             <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-md uppercase tracking-wider">
-              System Management
+              {tr("System Management", "Gerenciamento do sistema")}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl">
-            Start a fresh project by wiping all inputs, clearing duct and piping networks, resetting sizing parameters, or restoring official sample engineering presets.
+            {tr("Start a fresh project by wiping all inputs, clearing duct and piping networks, resetting sizing parameters, or restoring official sample engineering presets.", "Inicie um novo projeto limpando os dados, as redes de dutos e tubulações, redefinindo os parâmetros de dimensionamento ou restaurando os exemplos de engenharia.")}
           </p>
         </div>
 
@@ -224,18 +224,18 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
             <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
               <span className="font-semibold flex items-center gap-1.5 text-slate-700">
                 <Wind className="w-4 h-4 text-sky-600" />
-                Duct Network
+                {tr("Duct Network", "Rede de dutos")}
               </span>
               <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-700">
-                {ductSections.length} Sections
+                {ductSections.length} {tr("Sections", "Trechos")}
               </span>
             </div>
             <div className="mt-2 space-y-1 text-xs text-slate-600">
               <div>
-                Total Length: <strong className="text-slate-900">{totalDuctLength.toFixed(1)} m</strong>
+                {tr("Total Length:", "Comprimento total:")} <strong className="text-slate-900">{totalDuctLength.toFixed(1)} m</strong>
               </div>
               <div>
-                Total Friction Loss:{' '}
+                {tr("Total Friction Loss:", "Perda de carga total:")}{' '}
                 <strong className="text-slate-900">{totalDuctDrop.toFixed(0)} Pa</strong>
               </div>
             </div>
@@ -266,18 +266,18 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
             <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
               <span className="font-semibold flex items-center gap-1.5 text-slate-700">
                 <Droplets className="w-4 h-4 text-blue-600" />
-                Hydronic Piping
+                {tr("Hydronic Piping", "Tubulações hidráulicas")}
               </span>
               <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700">
-                {pipeSections.length} Sections
+                {pipeSections.length} {tr("Sections", "Trechos")}
               </span>
             </div>
             <div className="mt-2 space-y-1 text-xs text-slate-600">
               <div>
-                Total Length: <strong className="text-slate-900">{totalPipeLength.toFixed(1)} m</strong>
+                {tr("Total Length:", "Comprimento total:")} <strong className="text-slate-900">{totalPipeLength.toFixed(1)} m</strong>
               </div>
               <div>
-                Total Head Loss:{' '}
+                {tr("Total Head Loss:", "Perda de carga total:")}{' '}
                 <strong className="text-slate-900">{totalPipeHeadLoss.toFixed(2)} m H₂O</strong>
               </div>
             </div>
@@ -308,10 +308,10 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
             <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
               <span className="font-semibold flex items-center gap-1.5 text-slate-700">
                 <Layers className="w-4 h-4 text-emerald-600" />
-                Sizing Calculators
+                {tr("Sizing Calculators", "Calculadoras de dimensionamento")}
               </span>
               <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700">
-                Active
+                {tr("Active", "Ativo")}
               </span>
             </div>
             <div className="mt-2 space-y-1 text-xs text-slate-600">
@@ -345,7 +345,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
             <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
               <span className="font-semibold flex items-center gap-1.5 text-slate-700">
                 <FileSpreadsheet className="w-4 h-4 text-purple-600" />
-                Project &amp; BOQ
+                {tr("Project & BOQ", "Projeto e quantitativos")}
               </span>
               <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 text-purple-700 truncate max-w-[100px]">
                 {projectSettings.projectName}
@@ -389,7 +389,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
               <span>{tr("New Empty Project (Blank Slate)", "Novo projeto vazio")}</span>
             </div>
             <p className="text-xs text-rose-800 leading-relaxed">
-              Wipes all networks and calculators so you can begin calculating a brand new HVAC duct or piping job from scratch.
+              {tr("Wipes all networks and calculators so you can begin calculating a brand new HVAC duct or piping job from scratch.", "Limpa todas as redes e calculadoras para iniciar um novo projeto de dutos ou tubulações HVAC.")}
             </p>
             <button
               type="button"
@@ -416,7 +416,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
               <span>{tr("Restore Engineering Presets", "Restaurar predefinições de engenharia")}</span>
             </div>
             <p className="text-xs text-blue-800 leading-relaxed">
-              Loads the comprehensive commercial office duct distribution network and hospital chilled water circuit with accessories and full BOQ.
+              {tr("Loads the comprehensive commercial office duct distribution network and hospital chilled water circuit with accessories and full BOQ.", "Carrega a rede de distribuição de ar de um escritório comercial e o circuito hospitalar de água gelada, com acessórios e lista completa de quantitativos.")}
             </p>
             <button
               type="button"
