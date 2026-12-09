@@ -662,7 +662,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
 
               <div>
                 <div className="text-[11px] text-slate-500 uppercase tracking-wider">{tr("Total Section Head", "Perda total do trecho")}</div>
-                <div className="text-base font-bold font-mono text-blue-700 mt-0.5">
+                <div className="text-base font-bold font-mono text-black mt-0.5">
                   {hydResult.totalHeadLossM.toFixed(2)} m
                 </div>
                 <div className="text-[11px] text-slate-500 font-mono">
