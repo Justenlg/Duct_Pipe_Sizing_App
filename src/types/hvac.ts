@@ -235,7 +235,19 @@ export interface ReportOutputOptions {
   location?: string;
 }
 
+export type HvacSystemKind = 'supply' | 'return' | 'exhaust' | 'fresh_air' | 'chilled_water' | 'hot_water' | 'other';
+export interface HvacSystemRecord {
+  id: string;
+  tag: string;
+  name: string;
+  kind: HvacSystemKind;
+  equipmentTag: string;
+  floor: string;
+}
 export interface ProjectSettings {
+  hvacSystems?: HvacSystemRecord[];
+  ductSystemAssignments?: Record<string,string>;
+  pipeSystemAssignments?: Record<string,string>;
   technicalResponsible?: string;
   professionalRegistration?: string;
   projectScope?: string;
