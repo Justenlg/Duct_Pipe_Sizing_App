@@ -244,7 +244,20 @@ export interface HvacSystemRecord {
   equipmentTag: string;
   floor: string;
 }
+export interface NetworkNode {
+  id: string;
+  systemId: string;
+  tag: string;
+  kind: 'equipment' | 'junction' | 'terminal' | 'boundary';
+}
+export interface NetworkLink {
+  fromNodeId: string;
+  toNodeId: string;
+}
 export interface ProjectSettings {
+  networkNodes?: NetworkNode[];
+  ductNetworkLinks?: Record<string, NetworkLink>;
+  pipeNetworkLinks?: Record<string, NetworkLink>;
   hvacSystems?: HvacSystemRecord[];
   ductSystemAssignments?: Record<string,string>;
   pipeSystemAssignments?: Record<string,string>;
