@@ -244,7 +244,17 @@ export interface HvacSystemRecord {
   equipmentTag: string;
   floor: string;
 }
+export interface EquipmentRecord {
+  id: string;
+  tag: string;
+  medium: 'air' | 'water';
+  type: string;
+  manufacturer: string;
+  model: string;
+  systemIds: string[];
+}
 export interface NetworkNode {
+  equipmentId?: string;
   id: string;
   systemId: string;
   tag: string;
@@ -255,6 +265,7 @@ export interface NetworkLink {
   toNodeId: string;
 }
 export interface ProjectSettings {
+  equipmentRegister?: EquipmentRecord[];
   networkNodes?: NetworkNode[];
   ductNetworkLinks?: Record<string, NetworkLink>;
   pipeNetworkLinks?: Record<string, NetworkLink>;
