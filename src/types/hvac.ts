@@ -265,6 +265,7 @@ export interface NetworkLink {
   toNodeId: string;
 }
 export interface ProjectSettings {
+  networkSectionTags?: Record<string,string>;
   equipmentRegister?: EquipmentRecord[];
   networkNodes?: NetworkNode[];
   ductNetworkLinks?: Record<string, NetworkLink>;
