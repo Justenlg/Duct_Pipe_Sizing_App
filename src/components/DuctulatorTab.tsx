@@ -45,33 +45,37 @@ function geometricCo(a:number,b:number,q:number,r:number,angle:number,vanes:numb
 
 
 
-// Experimental reducer reference points at 2400 m³/h, rho=1.20 kg/m³.
-// Dimensions are mm. Similar geometries are normalized before interpolation.
-const reducerSamples: number[][] = [[600,400,400,300,50,4.1],[600,400,400,300,100,2.15],[600,400,400,300,150,1.52],[600,400,400,300,200,1.28],[600,400,400,300,250,1.27],[600,400,400,300,300,1.27],[600,400,400,300,1000,1.27],[600,400,300,400,100,2.15],[600,400,300,400,150,1.52],[600,400,300,400,200,1.28],[600,400,300,400,300,1.27],[600,400,300,400,400,1.27],[600,400,600,200,100,3.76],[600,400,600,200,150,2.11],[600,400,600,200,200,1.97],[600,400,600,200,300,1.66],[600,400,600,200,600,1.66],[600,400,500,400,300,0.43],[600,400,400,400,300,0.73],[600,400,600,300,300,0.67],[600,400,300,200,300,6],[600,400,200,200,300,15.57],[600,400,550,400,300,0.33],[600,400,600,350,300,0.42],[400,400,350,350,300,1.19],[400,400,300,300,50,5.26],[400,400,300,300,100,2.59],[400,400,300,300,150,2.25],[400,400,300,300,300,2.25],[400,400,250,250,300,4.3],[400,400,200,200,50,65.47],[400,400,200,200,100,39.92],[400,400,200,200,150,23],[400,400,200,200,200,15.57],[400,400,200,200,250,12.63],[400,400,200,200,275,10.11],[400,400,200,200,300,8.9],[400,400,200,200,600,8.9],[400,400,300,400,300,1.28],[400,400,200,400,300,3.14],[400,400,250,320,300,2.83],[800,400,400,400,300,0.705],[1000,400,500,400,300,0.4608],[800,200,400,200,300,3.29],[800,400,800,200,300,1.1025],[600,400,480,250,100,2.58],[600,400,500,240,100,2.74],[600,400,320,375,100,2.08],[400,400,390,390,300,0.65],[400,400,380,380,300,0.76],[400,400,390,400,300,0.6],[600,400,590,400,300,0.27],[600,400,600,390,300,0.29],[600,400,500,420,300,0.37],[500,300,400,250,300,1.97],[500,300,300,200,100,9.31],[500,300,300,200,200,4.94],[500,300,300,200,300,4.94],[500,300,300,200,400,4.94],[800,300,600,250,300,1.02],[800,300,400,200,100,8.68],[800,300,400,200,200,4.08],[800,300,400,200,300,2.93],[800,300,400,200,400,2.93],[600,400,450,350,300,0.77],[600,400,350,250,300,2.23]];
+// Rectangular contraction: technical coefficient interpolation, ASHRAE
+// Principles of HVAC 9th ed., fittings 4-2 and 4-4 (contraction data tentative).
+// Assumptions: centered transition; maximum included angle for unequal tapers.
+// 4-2 printed duplicate 30-degree heading interpreted as 20, consistent with 4-3.
+// Co is converted from inlet to outlet velocity pressure.
 const isReducer = (type: string) => type === 'transition_contraction';
-function reducerFeatures(a:number,b:number,c:number,d:number,l:number): number[] {
-  if(a<b || (a===b && c<d)) [a,b,c,d]=[b,a,d,c];
-  return [Math.log(a/b),Math.log(c/a),Math.log(d/b),Math.log(l/Math.sqrt(a*b))];
-}
 function reducerCo(a:number,b:number,c:number,d:number,l:number,q:number): number|null {
   if(![a,b,c,d,l,q].every(x=>Number.isFinite(x)&&x>0)) return null;
   if(a===c&&b===d) return 0;
-  if(c*d>=a*b) return null;
-  const x=reducerFeatures(a,b,c,d,l);
-  const samples=reducerSamples.map(([aa,bb,cc,dd,ll,p])=>{
-    const y=reducerFeatures(aa,bb,cc,dd,ll);
-    return {y,co:p/(.6*(2400/3600/(cc*dd/1e6))**2),dist:Math.hypot(...x.map((v,i)=>v-y[i]))};
-  });
-  const exact=samples.find(t=>t.dist<1e-9);
-  if(exact) return exact.co;
-  // Interpolate length within a measured geometry; no extrapolation.
-  const same=samples.filter(t=>Math.hypot(...x.slice(0,3).map((v,i)=>v-t.y[i]))<1e-9).sort((u,v)=>u.y[3]-v.y[3]);
-  if(same.length>1 && x[3]>=same[0].y[3] && x[3]<=same[same.length-1].y[3]) return interpolate(x[3],same.map(t=>t.y[3]),same.map(t=>t.co));
-  if(x.some((v,i)=>v<Math.min(...samples.map(t=>t.y[i]))-1e-9||v>Math.max(...samples.map(t=>t.y[i]))+1e-9)) return null;
-  const near=samples.sort((u,v)=>u.dist-v.dist).slice(0,5);
-  if(near[0].dist>.35) return null;
-  const weights=near.map(t=>1/t.dist**3);
-  return near.reduce((sum,t,i)=>sum+t.co*weights[i],0)/weights.reduce((sum,w)=>sum+w,0);
+  if(c>a||d>b) return null;
+  const ratio=a*b/(c*d);
+  const theta=2*Math.atan(Math.max(a-c,b-d)/(2*l))*180/Math.PI;
+  if(ratio>10||theta<10||theta>180) return null;
+  const ratios=[1,2,4,6,10];
+  const angles=[10,15,20,30,45,60,90,120,150,180];
+  const parallel=[
+    [0,0,0,0,0,0,0,0,0,0],
+    [.23,.20,.20,.20,.24,.28,.54,.78,1,1.1],
+    [.81,.64,.64,.64,.88,1.1,2.8,4.4,5.7,6.6],
+    [1.8,1.4,1.4,1.4,2,2.5,6.6,10,13,15],
+    [5,5,5,5,6.5,8,19,29,37,43]
+  ];
+  const pyramidal=[
+    [0,0,0,0,0,0,0,0,0,0],
+    [.23,.22,.21,.20,.22,.20,.49,.74,.99,1.1],
+    [.84,.68,.68,.64,.88,1.1,2.7,4.3,5.6,6.6],
+    [1.8,1.5,1.5,1.4,2,2.5,6.5,10,13,15],
+    [5,5,5.1,5,6.5,8,19,29,37,43]
+  ];
+  const table=a===c||b===d?parallel:pyramidal;
+  return interpolate(ratio,ratios,table.map(row=>interpolate(theta,angles,row)))/ratio**2;
 }
 
 interface DuctulatorTabProps {
@@ -1269,8 +1273,9 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                         <label>Airflow (m³/h)<input className="w-full border rounded p-1" type="number" min="1" value={fittingAirflowInput === '' ? airflowM3h : fittingAirflowInput} onChange={e=>setFittingAirflowInput(e.target.value || '0')}/></label>
                       </div>
                       <p>Inlet velocity: {fittingVelocity.toFixed(2)} m/s · Outlet velocity: {(fittingAirflowM3h/3600/(reducerOutletWidthMm*reducerOutletHeightMm/1e6)).toFixed(2)} m/s</p>
+                      <p>ASHRAE 4-2 / 4-4 — tentative contraction data; centered geometry, maximum included angle assumed. Co referenced to outlet velocity.</p>
                       <p>Width / height angles (concentric): {(2*Math.atan(Math.abs(fittingWidthMm-reducerOutletWidthMm)/(2*reducerLengthMm))*180/Math.PI).toFixed(2)}° / {(2*Math.atan(Math.abs(fittingHeightMm-reducerOutletHeightMm)/(2*reducerLengthMm))*180/Math.PI).toFixed(2)}°</p>
-                      {reducerPreviewCo===null ? <p className="text-red-700">Unsupported geometry or outside experimental range.</p> : <p>Co: {reducerPreviewCo.toFixed(4)} · Unit loss: {(reducerPreviewCo*reducerPv).toFixed(2)} Pa · Total: {(reducerPreviewCo*reducerPv*fittingQty).toFixed(2)} Pa</p>}
+                      {reducerPreviewCo===null ? <p className="text-red-700">Unsupported centered contraction: both outlet dimensions must not exceed inlet; area ratio ≤ 10 and included angle ≥ 10°.</p> : <p>Co: {reducerPreviewCo.toFixed(4)} · Unit loss: {(reducerPreviewCo*reducerPv).toFixed(2)} Pa · Total: {(reducerPreviewCo*reducerPv*fittingQty).toFixed(2)} Pa</p>}
                       <p>Experimental interpolation, not a verified ASHRAE/SMACNA calculation.</p>
                     </div>
                   )}
