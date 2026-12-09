@@ -628,7 +628,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
           <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                1. Airflow &amp; Equal Friction Target
+                {tr("1. Airflow & Equal Friction Target", "1. Vazão de ar e perda de carga desejada")}
               </h2>
               {/* Flow Unit Switcher: m3/h vs L/s vs CFM */}
               <div className="flex items-center bg-slate-100 p-0.5 rounded border border-slate-200 text-xs">
@@ -663,7 +663,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             <div>
               <div className="flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5">
                 <span>
-                  Airflow Rate (in <span className="font-bold text-blue-700">{flowUnit === 'ls' ? 'L/s (Liters/sec)' : flowUnit === 'm3h' ? 'm³/h' : 'CFM'}</span>)
+                  {tr("Airflow Rate (in", "Vazão de ar (em")} <span className="font-bold text-blue-700">{flowUnit === 'ls' ? 'L/s (Liters/sec)' : flowUnit === 'm3h' ? 'm³/h' : 'CFM'}</span>)
                 </span>
                 <span className="text-slate-500 font-mono text-[11px]">
                   {Math.round(airflowM3h).toLocaleString()} m³/h · {(airflowM3h / 3.6).toFixed(1)} L/s · {Math.round(Units.m3hToCfm(airflowM3h)).toLocaleString()} CFM
@@ -1166,7 +1166,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               </div>
             ) : (
               <div className="p-3 bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 rounded-md mb-4 flex items-center justify-between">
-                <span>Velocity is within standard comfort limits for {installationType} environments (Max {velocityLimits.ductMainMaxMs} m/s).</span>
+                <span>{tr("Velocity is within standard comfort limits for", "A velocidade está dentro dos limites de conforto para ambientes")} {language === 'pt-BR' ? ({commercial:'comerciais', residential:'residenciais', industrial:'industriais'}[installationType]) : installationType + ' environments'} ({tr("Max", "Máx.")} {velocityLimits.ductMainMaxMs} m/s).</span>
                 <span className="font-mono font-semibold">{velocityLimits.maxNoiseNC}</span>
               </div>
             )}
@@ -1174,39 +1174,39 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             {/* Detailed Aerodynamic Engineering Table */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs border-t border-slate-100 pt-3">
               <div>
-                <span className="text-slate-500">Huebscher Equivalent Dia:</span>{' '}
+                <span className="text-slate-500">{tr("Huebscher Equivalent Dia:", "Diâmetro equivalente de Huebscher:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{equivDiameterMm} mm</span>
               </div>
               <div>
-                <span className="text-slate-500">Hydraulic Diameter (Dh):</span>{' '}
+                <span className="text-slate-500">{tr("Hydraulic Diameter (Dh):", "Diâmetro hidráulico (Dh):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{hydDiameterMm} mm</span>
               </div>
               <div>
-                <span className="text-slate-500">Aspect Ratio:</span>{' '}
+                <span className="text-slate-500">{tr("Aspect Ratio:", "Relação de aspecto:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{aspectRatio}:1</span>
               </div>
               <div>
-                <span className="text-slate-500">Velocity Pressure (Pv):</span>{' '}
+                <span className="text-slate-500">{tr("Velocity Pressure (Pv):", "Pressão dinâmica (Pv):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{aerodynamicResult.velocityPressurePa.toFixed(1)} Pa</span>
               </div>
               <div>
-                <span className="text-slate-500">Reynolds Number (Re):</span>{' '}
+                <span className="text-slate-500">{tr("Reynolds Number (Re):", "Número de Reynolds (Re):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{Math.round(aerodynamicResult.reynolds).toLocaleString()}</span>
               </div>
               <div>
-                <span className="text-slate-500">Colebrook Friction (f):</span>{' '}
+                <span className="text-slate-500">{tr("Colebrook Friction (f):", "Fator de atrito de Colebrook (f):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{aerodynamicResult.frictionFactor.toFixed(4)}</span>
               </div>
               <div>
-                <span className="text-slate-500">SMACNA Sheet Gauge:</span>{' '}
+                <span className="text-slate-500">{tr("SMACNA Sheet Gauge:", "Bitola da chapa (SMACNA):")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{aerodynamicResult.boq.gauge} Ga ({aerodynamicResult.boq.thicknessMm} mm)</span>
               </div>
               <div>
-                <span className="text-slate-500">Straight Sheet Metal:</span>{' '}
+                <span className="text-slate-500">{tr("Straight Sheet Metal:", "Chapa metálica dos trechos retos:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{aerodynamicResult.boq.weightKg.toFixed(1)} kg ({aerodynamicResult.boq.surfaceAreaM2.toFixed(1)} m²)</span>
               </div>
               <div>
-                <span className="text-slate-500">Insulation Requirement:</span>{' '}
+                <span className="text-slate-500">{tr("Insulation Requirement:", "Área de isolamento necessária:")}</span>{' '}
                 <span className="font-mono font-semibold text-slate-800">{aerodynamicResult.boq.insulationAreaM2.toFixed(1)} m²</span>
               </div>
             </div>
@@ -1217,14 +1217,14 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                  3. Duct Accessories, Fittings &amp; Equipment Losses
+                  {tr("3. Duct Accessories, Fittings & Equipment Losses", "3. Perdas de carga em acessórios, conexões e equipamentos")}
                 </h2>
                 <p className="text-xs text-slate-500">
                   {technical("Rectangular radius elbows use experimental geometric calculation only. Other accessories retain existing methods.")}
                 </p>
               </div>
               <div className="text-right">
-                <span className="text-xs text-slate-500">Accessories Total Loss:</span>{' '}
+                <span className="text-xs text-slate-500">{tr("Accessories Total Loss:", "Perda de carga total dos acessórios:")}</span>{' '}
                 <span className="text-sm font-bold font-mono text-slate-900">{aerodynamicResult.fittingsTotalDp.toFixed(1)} Pa</span>
               </div>
             </div>
@@ -1261,14 +1261,14 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                 {/* Accessory Category Filter Tabs */}
                 <div className="flex items-center gap-1 overflow-x-auto pb-1 text-xs">
                   {[
-                    { id: 'all', label: 'All' },
-                    { id: 'louvre', label: 'Weather Louvres' },
-                    { id: 'filter', label: 'Filters' },
-                    { id: 'silencer', label: 'Silencers' },
-                    { id: 'terminal', label: 'Diffusers & Grilles' },
-                    { id: 'damper', label: 'Dampers & VCD' },
-                    { id: 'coil', label: 'Coils & Heaters' },
-                    { id: 'elbow', label: 'Elbows & Bends' },
+                    { id: 'all', label: tr("All", "Todos") },
+                    { id: 'louvre', label: tr("Weather Louvres", "Venezianas externas") },
+                    { id: 'filter', label: tr("Filters", "Filtros") },
+                    { id: 'silencer', label: tr("Silencers", "Atenuadores acústicos") },
+                    { id: 'terminal', label: tr("Diffusers & Grilles", "Difusores e grelhas") },
+                    { id: 'damper', label: tr("Dampers & VCD", "Registros e VCD") },
+                    { id: 'coil', label: tr("Coils & Heaters", "Serpentinas e aquecedores") },
+                    { id: 'elbow', label: tr("Elbows & Bends", "Curvas") },
                     { id: 'flex', label: 'Flexible Ducts' },
                   ].map((cat) => (
                     <button
@@ -1326,7 +1326,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                           disabled={isGeometric(fittingToAddType) && (geometricCo(fittingHeightMm,fittingWidthMm,fittingAirflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity) === null)}
                           className="flex-1 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded transition-colors whitespace-nowrap cursor-pointer"
                         >
-                          + Add Accessory
+                          {tr("+ Add Accessory", "+ Adicionar acessório")}
                         </button>
                       </div>
                     </div>
