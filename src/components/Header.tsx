@@ -21,6 +21,8 @@ import {
 export type AppTab = 'ductulator' | 'pipesizer' | 'network' | 'boq' | 'standards' | 'clear';
 
 interface HeaderProps {
+  language?: 'en' | 'pt-BR';
+  onLanguageChange: (language: 'en' | 'pt-BR') => void;
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
   unitSystem: UnitSystem;
@@ -32,6 +34,8 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  language = 'en',
+  onLanguageChange,
   activeTab,
   onSelectTab,
   unitSystem,
@@ -40,46 +44,47 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeInstallationType,
   onExportPdf,
 }) => {
+  const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
   const tabs = [
     {
       id: 'ductulator' as const,
-      name: 'Duct Sizer',
+      name: tr("Duct Sizer", "Dimensionamento de dutos"),
       badge: 'ASHRAE',
       icon: Wind,
       title: 'ASHRAE Equal Friction Air Ductulator',
     },
     {
       id: 'pipesizer' as const,
-      name: 'Hydronic Sizing',
+      name: tr("Hydronic Sizing", "Dimensionamento hidráulico"),
       badge: 'Darcy-W.',
       icon: Droplets,
       title: 'Darcy-Weisbach Hydronic Pipe Sizing (0-100°C)',
     },
     {
       id: 'network' as const,
-      name: 'Network Builder',
-      badge: 'Multi-branch',
+      name: tr("Network Builder", "Rede de instalações"),
+      badge: tr("Multi-branch", "Multirramais"),
       icon: Network,
       title: 'Combined HVAC & Hydronic Network Flow System',
     },
     {
       id: 'boq' as const,
-      name: 'Design Report',
-      badge: 'Report & BOQ',
+      name: tr("Design Report", "Relatório de projeto"),
+      badge: tr("Report & BOQ", "Relatório e quantitativos"),
       icon: FileSpreadsheet,
       title: 'EndyFlowCalc Design Report, Technical Schedules & BOQ',
     },
     {
       id: 'clear' as const,
-      name: 'Clear Inputs',
-      badge: 'Reset',
+      name: tr("Clear Inputs", "Limpar dados"),
+      badge: tr("Reset", "Redefinir"),
       icon: RotateCcw,
       title: 'Clear all inputs, reset calculators, or restore sample presets',
     },
     {
       id: 'standards' as const,
-      name: 'Standards & Formulas',
-      badge: 'Docs',
+      name: tr("Standards & Formulas", "Normas e fórmulas"),
+      badge: tr("Docs", "Documentação"),
       icon: BookOpen,
       title: 'Engineering Equations, Standards & Technical References',
     },
@@ -118,6 +123,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Quick Engineering Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2.5">
+            <select aria-label="Language / Idioma" value={language} onChange={e => onLanguageChange(e.target.value === 'pt-BR' ? 'pt-BR' : 'en')} className="bg-slate-800 text-white border border-slate-700 rounded px-1 py-1 text-xs"><option value="en">EN</option><option value="pt-BR">PT-BR</option></select>
             {/* Unit System Toggle (Always visible on mobile & tablet & desktop) */}
             <div className="flex items-center bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-xs shrink-0">
               <button
@@ -131,7 +137,7 @@ export const Header: React.FC<HeaderProps> = ({
                 title="International System of Units (Metric: mm, Pa, m³/h, L/s)"
               >
                 <span className="sm:hidden">SI</span>
-                <span className="hidden sm:inline">SI (Metric)</span>
+                <span className="hidden sm:inline">{tr("SI (Metric)", "SI (Métrico)")}</span>
               </button>
               <button
                 type="button"
@@ -144,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
                 title="Inch-Pound Units (Imperial: in, in.wg, CFM, GPM)"
               >
                 <span className="sm:hidden">IP</span>
-                <span className="hidden sm:inline">IP (Imperial)</span>
+                <span className="hidden sm:inline">{tr("IP (Imperial)", "IP (Imperial)")}</span>
               </button>
             </div>
 
@@ -156,9 +162,9 @@ export const Header: React.FC<HeaderProps> = ({
                 onChange={(e) => onChangeInstallationType(e.target.value as InstallationType)}
                 className="bg-slate-800 hover:bg-slate-750 border border-slate-700 text-xs text-slate-200 rounded-lg px-2 sm:px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer font-medium appearance-none pr-6 sm:pr-7"
               >
-                <option value="residential">Residential</option>
-                <option value="commercial">Commercial</option>
-                <option value="industrial">Industrial</option>
+                <option value="residential">{tr("Residential", "Residencial")}</option>
+                <option value="commercial">{tr("Commercial", "Comercial")}</option>
+                <option value="industrial">{tr("Industrial", "Industrial")}</option>
               </select>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-1.5 text-slate-400">
                 {installationType === 'residential' && <Home className="w-3 h-3 text-slate-400" />}
@@ -175,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
               title="Export complete EndyFlowCalc Design Report to PDF"
             >
               <FileDown className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Export Report PDF</span>
+              <span className="hidden sm:inline">{tr("Export Report PDF", "Exportar relatório PDF")}</span>
               <span className="sm:hidden">PDF</span>
             </button>
           </div>
