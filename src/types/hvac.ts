@@ -236,6 +236,9 @@ export interface ReportOutputOptions {
 }
 
 export interface ProjectSettings {
+  technicalResponsible?: string;
+  professionalRegistration?: string;
+  projectScope?: string;
   projectName: string;
   designerName: string;
   clientName?: string;
