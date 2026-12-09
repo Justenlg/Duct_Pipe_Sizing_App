@@ -72,6 +72,8 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   const [velocityHeight, setVelocityHeight] = useState(320);
   const [velocityHeightLocked, setVelocityHeightLocked] = useState(true);
   const [dimensionIncrement, setDimensionIncrement] = useState(10);
+  const [dimensionPriority, setDimensionPriority] = useState<'balanced' | 'velocity'>('balanced');
+  const [velocityTolerance, setVelocityTolerance] = useState(1);
   const [selectedVelocitySize, setSelectedVelocitySize] = useState<string | null>(null);
   const [frictionLocked, setFrictionLocked] = useState(false);
   const [lockedFrictionPaM, setLockedFrictionPaM] = useState(0.82);
@@ -135,7 +137,21 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     const q = Math.max(0, airflowM3h) / 3600;
     type Candidate = { w: number; h: number; velocity: number; friction: number; score: number; feasible: boolean };
     const best: Candidate[] = [];
-    const compare = (a: Candidate, b: Candidate) => Number(b.feasible) - Number(a.feasible) || (a.feasible ? a.score - b.score : a.friction - b.friction) || a.w / a.h - b.w / b.h;
+    const compare = (a: Candidate, b: Candidate) => {
+      if (a.feasible !== b.feasible) return Number(b.feasible) - Number(a.feasible);
+      if (!a.feasible) return a.friction - b.friction || a.w / a.h - b.w / b.h;
+      if (shape === 'rectangular' && !velocityHeightLocked && dimensionPriority === 'balanced') {
+        const ea = Math.abs(a.velocity / lockedVelocityMs - 1), eb = Math.abs(b.velocity / lockedVelocityMs - 1);
+        const ra = Math.max(a.w / a.h, a.h / a.w), rb = Math.max(b.w / b.h, b.h / b.w);
+        // Avoid elongated sections winning solely by meeting a tight velocity tolerance.
+        // Compact candidates (up to 2:1) within tolerance get geometric priority.
+        const aa = ea <= velocityTolerance / 100 + 1e-12 && ra <= 2;
+        const bb = eb <= velocityTolerance / 100 + 1e-12 && rb <= 2;
+        if (aa !== bb) return Number(bb) - Number(aa);
+        if (aa && bb) return ra - rb || ea - eb || a.friction - b.friction;
+      }
+      return a.score - b.score || a.w / a.h - b.w / b.h;
+    };
     const consider = (w: number, h: number) => {
       const area = shape === 'round' ? Math.PI * (w / 1000) ** 2 / 4 : w * h / 1e6;
       const dh = shape === 'round' ? w / 1000 : 2 * w * h / (w + h) / 1000;
@@ -162,7 +178,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
       }
     }
     return best;
-  }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM, dimensionIncrement, velocityHeight, velocityHeightLocked]);
+  }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM, dimensionIncrement, velocityHeight, velocityHeightLocked, dimensionPriority, velocityTolerance]);
   const referenceDiameterM = Math.sqrt(4 * requiredAreaM2 / Math.PI);
   const referenceRe = lockedVelocityMs * referenceDiameterM / airProps.kinematicViscosity;
   const referenceFriction = referenceDiameterM > 0 ? calculateFrictionFactor(referenceRe, roughnessMm / 1000, referenceDiameterM) / referenceDiameterM * airProps.density * lockedVelocityMs ** 2 / 2 : 0;
@@ -747,6 +763,19 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   {velocityHeightLocked && <label className="block">Height H (mm)
                     <input type="number" min="100" max="2000" step="10" value={velocityHeight} onChange={e => { const n = Number(e.target.value); if (Number.isFinite(n) && n >= 100 && n <= 2000) { setVelocityHeight(n); setSelectedVelocitySize(null); } }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5" />
                   </label>}
+                </div>}
+                {shape === 'rectangular' && !velocityHeightLocked && <div className="space-y-1">
+                  <label className="block font-semibold">Dimension Selection Priority
+                    <select value={dimensionPriority} onChange={e => { setDimensionPriority(e.target.value === 'velocity' ? 'velocity' : 'balanced'); setSelectedVelocitySize(null); }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5">
+                      <option value="balanced">Balanced Geometry</option>
+                      <option value="velocity">Original Velocity Priority</option>
+                    </select>
+                  </label>
+                  {dimensionPriority === 'balanced' && <label className="block">Velocity tolerance (%)
+                    <input type="number" min="0.5" max="5" step="0.5" value={velocityTolerance} onChange={e => { const n=Number(e.target.value); if(Number.isFinite(n)&&n>=0.5&&n<=5){setVelocityTolerance(n);setSelectedVelocitySize(null);} }} className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5"/>
+                  </label>}
+                  {dimensionPriority === 'balanced' && <div className="text-slate-500">Prefers near-square sizes within tolerance and aspect ratio up to 2:1; otherwise uses original ranking. Friction limit always takes priority.</div>}
+                  {dimensionPriority === 'balanced' && velocitySize?.feasible && (Math.abs(velocitySize.velocity / lockedVelocityMs - 1) > velocityTolerance / 100 + 1e-12 || Math.max(velocitySize.w / velocitySize.h, velocitySize.h / velocitySize.w) > 2) && <div className="text-amber-700">Selected size is outside the balanced geometry preference.</div>}
                 </div>}
                 <div>Reference circular diameter (equal area): {(referenceDiameterM * 1000).toFixed(1)} mm</div>
                 <div>Reference circular friction: {referenceFriction.toFixed(3)} Pa/m</div>
