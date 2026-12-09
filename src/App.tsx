@@ -35,7 +35,7 @@ export default function App() {
 
   // Active project settings with full Report & Approval configuration
   const [projectSettings, setProjectSettings] = useState<ProjectSettings>({
-    projectName: 'EndyFlow Central HVAC & Hydronic Plant',
+    projectName: 'JFlow Central HVAC & Hydronic Plant',
     designerName: '',
     clientName: 'Apex Commercial Developments & Facilities',
     projectNumber: 'EFC-2026-HVAC-01',
@@ -81,7 +81,7 @@ export default function App() {
     setDuctSections(createCommercialOfficeDuctNetwork());
     setPipeSections(createHospitalChilledWaterNetwork());
     setProjectSettings({
-      projectName: 'EndyFlow Central HVAC & Hydronic Plant',
+      projectName: 'JFlow Central HVAC & Hydronic Plant',
       designerName: 'David Adebayo, PE',
       clientName: 'Apex Commercial Developments & Facilities',
       projectNumber: 'EFC-2026-HVAC-01',
@@ -211,7 +211,7 @@ export default function App() {
       <footer className="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 mb-14 md:mb-0">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div>
-            <span>EndyFlowCalc HVAC Engineering Suite</span>
+            <span>JFlow HVAC Engineering Suite</span>
             <span className="mx-2">·</span>
             <span>{tr("ASHRAE Fundamentals & Darcy-Weisbach Formulation", "Fundamentos ASHRAE e formulação Darcy-Weisbach")}</span>
             <span className="mx-2">·</span>
