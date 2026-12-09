@@ -48,6 +48,16 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   const [frictionLocked, setFrictionLocked] = useState(false);
   const [lockedFrictionPaM, setLockedFrictionPaM] = useState(0.82);
   const velocityLocked = rectLockMode === 'velocity';
+  const sizingMethod = velocityLocked ? (frictionLocked ? 'combined' : 'velocity') : rectLockMode === 'manual' ? 'manual' : 'friction';
+  const [manualDiameterMm, setManualDiameterMm] = useState(400);
+  const changeSizingMethod = (method: string) => {
+    setSelectedVelocitySize(null);
+    if (method === 'velocity' || method === 'combined') {
+      setRectLockMode('velocity');
+      if (method === 'combined' && !frictionLocked) setLockedFrictionPaM(Math.max(0.001, aerodynamicResult.unitFrictionPaM));
+      setFrictionLocked(method === 'combined');
+    } else { setFrictionLocked(false); setRectLockMode(method === 'manual' ? 'manual' : 'auto'); }
+  };
   const requiredAreaM2 = Math.max(0, airflowM3h) / 3600 / lockedVelocityMs;
   const [fixedHeightMm, setFixedHeightMm] = useState<number>(300);
   const [fixedWidthMm, setFixedWidthMm] = useState<number>(500);
@@ -152,11 +162,12 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   // Find nearest standard commercial diameter
   const exactDiameterMm = velocityLocked ? Math.sqrt(4 * requiredAreaM2 / Math.PI) * 1000 : equalFrictionResult.diameterM * 1000;
   const nearestStdDiaMm = useMemo(() => {
+    if (shape === 'round' && rectLockMode === 'manual') return manualDiameterMm;
     if (velocityLocked && velocitySize) return velocitySize.w;
     return STANDARD_ROUND_SIZES_MM.reduce((prev, curr) =>
       Math.abs(curr - exactDiameterMm) < Math.abs(prev - exactDiameterMm) ? curr : prev
     );
-  }, [exactDiameterMm, velocityLocked, velocitySize]);
+  }, [exactDiameterMm, velocityLocked, velocitySize, shape, rectLockMode, manualDiameterMm]);
 
   // Filtered duct accessories catalog based on category
   const filteredCatalog = useMemo(() => {
@@ -249,10 +260,11 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     const vel = flowM3s / areaM2;
     const pv = 0.5 * airProps.density * vel * vel;
 
-    const effDiaM = shape === 'round' ? nearestStdDiaMm / 1000 : velocityLocked ? 2 * widthMm * heightMm / (widthMm + heightMm) / 1000 : equivDiameterMm / 1000;
-    const re = (vel * effDiaM) / airProps.kinematicViscosity;
+    const effDiaM = shape === 'round' ? nearestStdDiaMm / 1000 : velocityLocked || rectLockMode === 'manual' ? 2 * widthMm * heightMm / (widthMm + heightMm) / 1000 : calculateEquivalentDiameter(widthMm / 1000, heightMm / 1000);
+    const frictionVelocity = shape === 'rectangular' && !velocityLocked && rectLockMode !== 'manual' ? flowM3s / (Math.PI * effDiaM ** 2 / 4) : vel;
+    const re = (frictionVelocity * effDiaM) / airProps.kinematicViscosity;
     const f = re > 0 ? calculateFrictionFactor(re, roughnessMm / 1000, effDiaM) : 0;
-    const unitFrictionPaM = f * (1 / effDiaM) * pv;
+    const unitFrictionPaM = f / effDiaM * 0.5 * airProps.density * frictionVelocity ** 2;
     const straightDp = unitFrictionPaM * straightLengthM;
 
     // Minor loss fittings & accessories (ASHRAE Co coefficients & user-inputted direct Pa accessories)
@@ -308,6 +320,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     widthMm,
     heightMm,
     equivDiameterMm,
+    rectLockMode,
     velocityLocked,
     airflowM3h,
     airProps,
@@ -573,10 +586,17 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
               </div>
             </div>
 
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold">Sizing Calculation Method</label>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {([{id:'friction',label:'Equal Friction',desc:'Airflow + friction target'},{id:'velocity',label:'Velocity Method',desc:'Airflow + desired velocity'},{id:'manual',label:'Manual Dimensions',desc:'Airflow + duct size'},{id:'combined',label:'Combined Constraints',desc:'Velocity + friction limit'}]).map(m => <button type="button" key={m.id} onClick={() => changeSizingMethod(m.id)} className={`p-2 rounded border text-left ${sizingMethod === m.id ? 'bg-blue-50 border-blue-400' : 'border-slate-200'}`}><div className="font-semibold">{m.label}</div><div className="text-slate-500">{m.desc}</div></button>)}
+              </div>
+            </div>
+            {sizingMethod === 'manual' && shape === 'round' && <label className="block text-xs font-semibold">Manual diameter (mm)<input type="number" min="50" value={manualDiameterMm} onChange={e => {const n=Number(e.target.value); if(Number.isFinite(n)&&n>=50)setManualDiameterMm(n);}} className="w-full border rounded p-2" /></label>}
             {/* Target Friction Rate */}
-            <div>
+            {sizingMethod === 'friction' && <div>
               <div className="flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5">
-                <span>Target Friction Rate {velocityLocked && '(see velocity mode below)'} ({unitSystem === 'SI' ? 'Pa/m' : 'in.wg/100ft'})</span>
+                <span>Target Friction Rate (Pa/m)</span>
                 <span className="text-slate-500 font-mono">
                   {targetFrictionPaM.toFixed(2)} Pa/m · {Units.paMToInWg100ft(targetFrictionPaM).toFixed(3)} in.wg/100ft
                 </span>
@@ -604,9 +624,9 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                 />
               </div>
               <div className="text-[11px] text-slate-500 mt-1">
-                ASHRAE standard range for comfort air: 0.8 to 1.0 Pa/m (0.08 to 0.12 in.wg/100ft).
+                Indicative design range: 0.8 to 1.0 Pa/m; select according to project requirements.
               </div>
-            </div>
+            </div>}
 
             {/* Air Temperature & Straight Length */}
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
