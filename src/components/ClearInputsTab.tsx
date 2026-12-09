@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 interface ClearInputsTabProps {
+  language?: 'en' | 'pt-BR';
   unitSystem: UnitSystem;
   ductSections: DuctSection[];
   setDuctSections: React.Dispatch<React.SetStateAction<DuctSection[]>>;
@@ -31,7 +32,7 @@ interface ClearInputsTabProps {
   onRestoreSampleData: () => void;
 }
 
-export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
+export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({ language = 'en',
   unitSystem,
   ductSections,
   setDuctSections,
@@ -42,6 +43,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
   onResetCalculators,
   onRestoreSampleData,
 }) => {
+  const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
   // Modal state
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
@@ -173,7 +175,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               className="px-2.5 py-1 text-xs font-semibold bg-blue-600 hover:bg-blue-500 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Undo2 className="w-3.5 h-3.5" />
-              <span>Undo</span>
+              <span>{tr("Undo", "Desfazer")}</span>
             </button>
           )}
         </div>
@@ -183,7 +185,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
       <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900">Clear &amp; Reset Inputs</h1>
+            <h1 className="text-xl font-bold text-slate-900">{tr("Clear & Reset Inputs", "Limpar e redefinir dados")}</h1>
             <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded-md uppercase tracking-wider">
               System Management
             </span>
@@ -209,7 +211,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
             className="w-full sm:w-auto px-4 py-2.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95"
           >
             <Trash2 className="w-4 h-4" />
-            <span>Clear All Inputs (Full Wipe)</span>
+            <span>{tr("Clear All Inputs (Full Wipe)", "Limpar todos os dados")}</span>
           </button>
         </div>
       </div>
@@ -253,7 +255,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               className="text-xs font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear Duct Runs</span>
+              <span>{tr("Clear Duct Runs", "Limpar trechos de dutos")}</span>
             </button>
           </div>
         </div>
@@ -295,7 +297,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               className="text-xs font-semibold text-rose-600 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear Pipe Runs</span>
+              <span>{tr("Clear Pipe Runs", "Limpar trechos de tubulação")}</span>
             </button>
           </div>
         </div>
@@ -313,8 +315,8 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               </span>
             </div>
             <div className="mt-2 space-y-1 text-xs text-slate-600">
-              <div>Flow rates, dimensions, locks &amp; fitting selections</div>
-              <div className="text-[11px] text-slate-400">Restores to initial blank/default inputs</div>
+              <div>{tr("Flow rates, dimensions, locks & fitting selections", "Vazões, dimensões, bloqueios e conexões selecionadas")}</div>
+              <div className="text-[11px] text-slate-400">{tr("Restores to initial blank/default inputs", "Restaura os valores iniciais")}</div>
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -332,7 +334,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               className="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Calculators</span>
+              <span>{tr("Reset Calculators", "Redefinir calculadoras")}</span>
             </button>
           </div>
         </div>
@@ -350,8 +352,8 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               </span>
             </div>
             <div className="mt-2 space-y-1 text-xs text-slate-600">
-              <div>Designer: <span className="font-medium text-slate-800">{projectSettings.designerName.split(',')[0]}</span></div>
-              <div>Steel Cost: <span className="font-medium text-slate-800">${projectSettings.ductSteelCostPerKg}/kg</span></div>
+              <div>{tr("Designer:", "Projetista:")} <span className="font-medium text-slate-800">{projectSettings.designerName.split(',')[0]}</span></div>
+              <div>{tr("Steel Cost:", "Custo do aço:")} <span className="font-medium text-slate-800">${projectSettings.ductSteelCostPerKg}/kg</span></div>
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -369,7 +371,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               className="text-xs font-semibold text-slate-700 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Settings</span>
+              <span>{tr("Reset Settings", "Redefinir configurações")}</span>
             </button>
           </div>
         </div>
@@ -377,14 +379,14 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
 
       {/* Quick Action Control Panel */}
       <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
-        <h2 className="text-base font-bold text-slate-900">System Reset &amp; Sample Data Presets</h2>
+        <h2 className="text-base font-bold text-slate-900">{tr("System Reset & Sample Data Presets", "Redefinição do sistema e dados de exemplo")}</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Option 1: Clean Slate */}
           <div className="p-4 bg-rose-50/50 border border-rose-200 rounded-xl space-y-2.5">
             <div className="flex items-center gap-2 text-rose-950 font-bold text-sm">
               <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>New Empty Project (Blank Slate)</span>
+              <span>{tr("New Empty Project (Blank Slate)", "Novo projeto vazio")}</span>
             </div>
             <p className="text-xs text-rose-800 leading-relaxed">
               Wipes all networks and calculators so you can begin calculating a brand new HVAC duct or piping job from scratch.
@@ -403,7 +405,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               className="px-3.5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear Everything</span>
+              <span>{tr("Clear Everything", "Limpar tudo")}</span>
             </button>
           </div>
 
@@ -411,7 +413,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
           <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-xl space-y-2.5">
             <div className="flex items-center gap-2 text-blue-950 font-bold text-sm">
               <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>Restore Engineering Presets</span>
+              <span>{tr("Restore Engineering Presets", "Restaurar predefinições de engenharia")}</span>
             </div>
             <p className="text-xs text-blue-800 leading-relaxed">
               Loads the comprehensive commercial office duct distribution network and hospital chilled water circuit with accessories and full BOQ.
@@ -430,7 +432,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               className="px-3.5 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restore Sample Data</span>
+              <span>{tr("Restore Sample Data", "Restaurar dados de exemplo")}</span>
             </button>
           </div>
         </div>
@@ -456,7 +458,7 @@ export const ClearInputsTab: React.FC<ClearInputsTabProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-slate-900">{confirmModal.title}</h3>
-                <span className="text-[11px] text-slate-500 font-medium">Safe confirmation step</span>
+                <span className="text-[11px] text-slate-500 font-medium">{tr("Safe confirmation step", "Etapa de confirmação de segurança")}</span>
               </div>
             </div>
 
