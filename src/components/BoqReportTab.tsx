@@ -13,6 +13,8 @@ import {
   ReportOutputOptions,
   HvacSystemRecord,
   HvacSystemKind,
+  NetworkNode,
+  NetworkLink,
 } from '../types/hvac';
 import {
   generateBoqItems,
@@ -79,12 +81,36 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
     const key=medium==='air'?'ductSystemAssignments':'pipeSystemAssignments';
     const next={...settings[key]};
     if(value)next[id]=value;else delete next[id];
+    const linkKey=medium==='air'?'ductNetworkLinks':'pipeNetworkLinks';
+    const links={...settings[linkKey]};
+    if(settings[key]?.[id]!==value)delete links[id];
+    onUpdateSettings({...settings,[key]:next,[linkKey]:links});
+  };
+  const [topologySystem,setTopologySystem] = useState('');
+  const [nodeTag,setNodeTag] = useState('');
+  const [nodeKind,setNodeKind] = useState<NetworkNode['kind']>('junction');
+  const activeSystem=systems.find(s=>s.id===topologySystem);
+  const nodes=(settings.networkNodes??[]).filter(n=>n.systemId===topologySystem);
+  const nodeKinds: [NetworkNode['kind'],string][] = [['equipment',tr('Equipment','Equipamento')],['junction',tr('Junction','Derivação / junção')],['terminal',tr('Terminal','Terminal')],['boundary',tr('System boundary','Limite do sistema')]];
+  const topologySections=[
+    ...ductSections.filter(s=>settings.ductSystemAssignments?.[s.id]===topologySystem).map(s=>({id:s.id,name:s.name,medium:'air' as const,flow:s.airflowM3h,link:settings.ductNetworkLinks?.[s.id]})),
+    ...pipeSections.filter(s=>settings.pipeSystemAssignments?.[s.id]===topologySystem).map(s=>({id:s.id,name:s.name,medium:'water' as const,flow:s.flowRateM3h,link:settings.pipeNetworkLinks?.[s.id]}))
+  ];
+  const validLink=(link:NetworkLink|undefined)=>!!link&&link.fromNodeId!==link.toNodeId&&nodes.some(n=>n.id===link.fromNodeId)&&nodes.some(n=>n.id===link.toNodeId);
+  const setLink=(medium:'air'|'water',id:string,field:keyof NetworkLink,value:string)=>{
+    const key=medium==='air'?'ductNetworkLinks':'pipeNetworkLinks';
+    const next={...settings[key]};
+    const current=next[id]??{fromNodeId:'',toNodeId:''};
+    const link={...current,[field]:value};
+    if(link.fromNodeId&&link.fromNodeId===link.toNodeId)return;
+    next[id]=link;
     onUpdateSettings({...settings,[key]:next});
   };
   const [reportTab, setReportTab] = useState('project');
   const reportTabs = [
     ['project',tr('Project','Projeto')],
     ['systems',tr('HVAC Systems','Sistemas HVAC')],
+    ['topology',tr('Network Topology','Topologia da rede')],
     ['calculations',tr('Calculation Report','Memorial de cálculo')],
     ['equipment',tr('Equipment','Equipamentos')],
     ['fabrication',tr('TDC Fabrication','Fabricação TDC')],
@@ -312,6 +338,23 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
             ...pipeSections.map(s=>({id:s.id,name:s.name,medium:'water' as const,flow:s.flowRateM3h,length:s.lengthM,assigned:settings.pipeSystemAssignments?.[s.id]??''}))
           ].filter(s=>!systemFilter||(systemFilter==='unassigned'?!s.assigned:s.assigned===systemFilter)).map(s=><tr key={s.medium+':'+s.id} className="border-b"><td className="p-2">{s.name}</td><td>{s.medium==='air'?tr('Air','Ar'):tr('Water','Água')}</td><td>{s.flow.toFixed(2)}</td><td>{s.length.toFixed(2)}</td><td><select className="border rounded p-1" value={s.assigned} onChange={e=>assignSystem(s.medium,s.id,e.target.value)}><option value="">{tr('Unassigned','Sem sistema')}</option>{systems.filter(x=>isCompatible(x.kind,s.medium)).map(x=><option key={x.id} value={x.id}>{x.tag} — {x.name}</option>)}</select></td></tr>)}</tbody></table></div>
           <p className="text-xs text-slate-500">{tr('Assignments do not change sizing calculations. System flow and critical path require network topology in the next stage.','Os vínculos não alteram os cálculos de dimensionamento. A vazão do sistema e o caminho crítico dependem da topologia da rede na próxima etapa.')}</p>
+        </section> : reportTab==='topology' ? <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <h2 className="font-bold text-slate-900">{tr('Network Topology','Topologia da rede')}</h2>
+          <label className="block text-xs">{tr('System','Sistema')}<select className="block border rounded p-2 mt-1 w-full" value={topologySystem} onChange={e=>{setTopologySystem(e.target.value);setNodeTag('');}}><option value="">{tr('Select a system','Selecione um sistema')}</option>{systems.map(s=><option key={s.id} value={s.id}>{s.tag} — {s.name}</option>)}</select></label>
+          {!activeSystem ? <p className="text-sm text-slate-500">{tr('Create and assign systems in HVAC Systems first.','Cadastre os sistemas e vincule os trechos primeiro em Sistemas HVAC.')}</p> : <>
+            <h3 className="font-semibold">{tr('Network nodes','Nós da rede')}</h3>
+            <div className="flex flex-wrap items-end gap-3 text-xs">
+              <label>TAG<input className="block border rounded p-2" value={nodeTag} onChange={e=>setNodeTag(e.target.value)} placeholder="N-01"/></label>
+              <label>{tr('Node type','Tipo de nó')}<select className="block border rounded p-2" value={nodeKind} onChange={e=>setNodeKind(e.target.value as NetworkNode['kind'])}>{nodeKinds.map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
+              <button type="button" className="bg-blue-600 text-white rounded px-3 py-2 disabled:opacity-50" disabled={!nodeTag.trim()||nodes.some(n=>n.tag.toLowerCase()===nodeTag.trim().toLowerCase())} onClick={()=>{onUpdateSettings({...settings,networkNodes:[...(settings.networkNodes??[]),{id:crypto.randomUUID(),systemId:topologySystem,tag:nodeTag.trim(),kind:nodeKind}]});setNodeTag('');}}>{tr('Add node','Adicionar nó')}</button>
+            </div>
+            <div className="flex flex-wrap gap-2">{nodes.map(n=><div key={n.id} className="border rounded p-2 text-xs flex gap-2 items-center"><strong>{n.tag}</strong>{nodeKinds.find(([k])=>k===n.kind)?.[1]}<button type="button" className="text-red-700 disabled:opacity-30" disabled={[...Object.values(settings.ductNetworkLinks??{}),...Object.values(settings.pipeNetworkLinks??{})].some(l=>l.fromNodeId===n.id||l.toNodeId===n.id)} onClick={()=>onUpdateSettings({...settings,networkNodes:(settings.networkNodes??[]).filter(x=>x.id!==n.id)})}>{tr('Remove','Remover')}</button></div>)}</div>
+            <h3 className="font-semibold">{tr('Directed section connections','Conexões direcionadas dos trechos')}</h3>
+            <p className="text-xs text-slate-500">{tr('Set origin and destination in the actual flow direction. A junction is shared by all connected sections.','Defina origem e destino no sentido real do fluxo. Uma junção é compartilhada pelos trechos conectados.')}</p>
+            <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead className="bg-slate-100"><tr>{[tr('Section','Trecho'),tr('Flow (m³/h)','Vazão (m³/h)'),tr('From','Origem'),tr('To','Destino'),tr('Status','Situação')].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{topologySections.map(s=><tr key={s.medium+':'+s.id} className="border-b"><td className="p-2">{s.name}</td><td>{s.flow.toFixed(2)}</td>{(['fromNodeId','toNodeId'] as const).map(field=><td key={field}><select className="border rounded p-1" value={nodes.some(n=>n.id===s.link?.[field])?s.link?.[field]??'':''} onChange={e=>setLink(s.medium,s.id,field,e.target.value)}><option value="">—</option>{nodes.filter(n=>n.id!==s.link?.[field==='fromNodeId'?'toNodeId':'fromNodeId']).map(n=><option key={n.id} value={n.id}>{n.tag}</option>)}</select></td>)}<td className={validLink(s.link)?'text-emerald-700':'text-amber-700'}>{validLink(s.link)?tr('Linked','Vinculado'):tr('Incomplete','Incompleto')}</td></tr>)}</tbody></table></div>
+            <p className="text-sm">{topologySections.filter(s=>validLink(s.link)).length} / {topologySections.length} {tr('sections linked','trechos vinculados')}</p>
+            <p className="text-xs text-amber-700">{tr('Link completeness does not certify network connectivity, flow balance or critical path. These checks are reserved for the next stage.','O preenchimento dos vínculos não certifica conectividade, balanço de vazão ou caminho crítico. Essas verificações ficam para a próxima etapa.')}</p>
+          </>}
         </section> : reportTab!=='report' ? <section className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
           <h2 className="font-bold text-slate-900">{reportTabs.find(([id])=>id===reportTab)?.[1]}</h2>
           <p className="text-sm text-slate-500">{tr('Reserved for the next development stages. Existing calculations and exports remain available in Report.','Área reservada para as próximas etapas de desenvolvimento. Os cálculos e exportações existentes continuam disponíveis em Relatório.')}</p>
