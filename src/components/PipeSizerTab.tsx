@@ -26,6 +26,111 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
   onAddPipeSectionToNetwork,
 }) => {
   const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
+  const technicalLabels: Record<string, string> = {
+  "Carbon Steel (Sch 40, Commercial)": "Aço carbono (Sch 40, comercial)",
+  "Carbon Steel (Sch 80, Heavy Duty)": "Aço carbono (Sch 80, parede reforçada)",
+  "Copper (Type L, Standard Plumbing)": "Cobre (tipo L, instalações hidráulicas)",
+  "Copper (Type K, Heavy Wall)": "Cobre (tipo K, parede espessa)",
+  "Stainless Steel 304": "Aço inoxidável 304",
+  "PVC (Sch 40 - Chilled Water Only <=60°C)": "PVC (Sch 40 — somente água gelada, até 60°C)",
+  "PPR-PN20 (Polypropylene Random)": "PPR-PN20 (polipropileno copolímero randômico)",
+  "PEX (Cross-linked Polyethylene)": "PEX (polietileno reticulado)",
+  "Galvanized Steel Sheet (Standard SMACNA)": "Chapa de aço galvanizado (padrão SMACNA)",
+  "Spiral Wound Galvanized Steel": "Duto helicoidal de aço galvanizado",
+  "Aluminum Smooth Sheet": "Chapa lisa de alumínio",
+  "Flexible Duct (Corrugated / Spiral Wire)": "Duto flexível (corrugado / arame helicoidal)",
+  "Rigid Fiberglass Duct Board": "Painel rígido de fibra de vidro para dutos",
+  "90° Smooth Radius Elbow (r/D = 1.5)": "Curva circular de 90° com raio suave (r/D = 1,5)",
+  "90° Smooth Radius Elbow (r/D = 1.0)": "Curva circular de 90° com raio suave (r/D = 1,0)",
+  "45° Smooth Elbow": "Curva suave de 45°",
+  "Rectangular 90° Elbow w/ Turning Vanes": "Curva retangular de 90° com aletas direcionadoras",
+  "Rectangular 90° Radius Bend (r/W = 1.5)": "Curva retangular de 90° com raio (r/W = 1,5)",
+  "Rectangular 90° Mitered (NO Vanes)": "Curva retangular de 90° em esquadria (sem aletas)",
+  "Rectangular 45° Elbow": "Curva retangular de 45°",
+  "90° Tee Junction (Branch Flow)": "Tê de 90° (fluxo na derivação)",
+  "90° Tee Junction (Through Run)": "Tê de 90° (fluxo no trecho reto)",
+  "45° Wye Branch (Diverging)": "Derivação em Y de 45° (fluxo divergente)",
+  "45° Wye (Straight Run)": "Derivação em Y de 45° (trecho reto)",
+  "VCD - Opposed Blade Volume Control Damper": "VCD — registro de regulagem com lâminas opostas",
+  "VCD - Parallel Blade Volume Control Damper": "VCD — registro de regulagem com lâminas paralelas",
+  "Backdraft / Non-Return Shutter Damper": "Registro antirretorno",
+  "Constant Air Volume (CAV) Regulator": "Regulador de vazão de ar constante (CAV)",
+  "Variable Air Volume (VAV) Terminal Box": "Caixa terminal de vazão de ar variável (VAV)",
+  "Fire Damper - Curtain Type A (Blades in Airstream)": "Registro corta-fogo tipo cortina A (lâminas no fluxo)",
+  "Fire Damper - Curtain Type B (Blades Out of Airstream)": "Registro corta-fogo tipo cortina B (lâminas fora do fluxo)",
+  "Fire / Smoke Damper - Aerofoil Dynamic Multi-blade": "Registro corta-fogo e fumaça dinâmico de múltiplas lâminas aerodinâmicas",
+  "Round Dynamic Fire Damper": "Registro corta-fogo circular dinâmico",
+  "Fresh Air Intake Weather Louvre (w/ Bird Mesh)": "Veneziana de tomada de ar exterior com tela antipássaros",
+  "Exhaust Discharge Weather Louvre (w/ Insect Screen)": "Veneziana de descarga de exaustão com tela anti-insetos",
+  "Sand Trap Louvre (Self-Emptying)": "Veneziana separadora de areia (autolimpante)",
+  "Pre-Filter Panel (G4 / MERV 8)": "Pré-filtro plano (G4 / MERV 8)",
+  "Secondary Bag / Pocket Filter (F7 / MERV 13)": "Filtro secundário de bolsas (F7 / MERV 13)",
+  "Absolute HEPA Filter Cell (H14 - 99.995%)": "Filtro absoluto HEPA (H14 — 99,995%)",
+  "Rectangular Baffle Silencer (L = 900mm)": "Atenuador acústico retangular de septos (L = 900 mm)",
+  "High-Performance Silencer (L = 1500mm)": "Atenuador acústico de alto desempenho (L = 1500 mm)",
+  "Circular Pod Silencer (w/ Core Acoustic Bullet)": "Atenuador acústico circular com núcleo central",
+  "4-Way Square Ceiling Supply Diffuser": "Difusor quadrado de teto de insuflamento de 4 vias",
+  "Swirl Ceiling Diffuser (High Induction)": "Difusor de teto rotacional (alta indução)",
+  "Linear Slot Diffuser (2 to 4 Slots)": "Difusor linear de fendas (2 a 4 fendas)",
+  "High-Throw Jet Nozzle Diffuser": "Difusor tipo bocal de longo alcance",
+  "Perforated Ceiling Return / Exhaust Grille": "Grelha perfurada de teto para retorno / exaustão",
+  "Eggcrate Return / Exhaust Grille (90% Free Area)": "Grelha colmeia de retorno / exaustão (90% de área livre)",
+  "Chilled Water In-Duct Cooling Coil (4-Row)": "Serpentina de resfriamento a água gelada em duto (4 fileiras)",
+  "Hot Water In-Duct Reheat Coil (2-Row)": "Serpentina de reaquecimento a água quente em duto (2 fileiras)",
+  "Electric In-Duct Duct Heater (Finned Element)": "Aquecedor elétrico de duto (resistência aletada)",
+  "Flexible Air Duct Run (Insulated)": "Trecho de duto flexível isolado",
+  "Flexible Duct 90° Bend": "Curva de 90° em duto flexível",
+  "Gradual Expansion / Diffuser Transition": "Transição de expansão gradual",
+  "Gradual Contraction / Reducer": "Transição de redução gradual",
+  "Generic Air Terminal Grille": "Grelha terminal de ar genérica",
+  "Generic Sound Attenuator Splitter": "Atenuador acústico genérico de septos",
+  "Gate Valve (Fully Open)": "Válvula gaveta (totalmente aberta)",
+  "Gate Valve (50% Throttled)": "Válvula gaveta (50% de abertura)",
+  "Globe Valve (Straight Pattern, Fully Open)": "Válvula globo reta (totalmente aberta)",
+  "Ball Valve (Full Port / Full Bore)": "Válvula esfera de passagem plena",
+  "Ball Valve (Standard / Reduced Port)": "Válvula esfera de passagem reduzida",
+  "Butterfly Valve (Lug / Wafer Type)": "Válvula borboleta (tipo lug / wafer)",
+  "Swing Check Valve": "Válvula de retenção portinhola",
+  "Lift Check Valve / Silent Check": "Válvula de retenção de levantamento / silenciosa",
+  "Calibrated Manual Balancing Valve (Circuit Setter)": "Válvula de balanceamento manual calibrada",
+  "Y-Strainer (Clean 20-Mesh Basket)": "Filtro Y (tela limpa de 20 mesh)",
+  "Y-Strainer (50% Clogged / Dirty)": "Filtro Y (50% obstruído)",
+  "90° Standard Elbow (Short Radius)": "Curva de 90° padrão (raio curto)",
+  "90° Long Radius Elbow (r/D = 1.5)": "Curva de 90° de raio longo (r/D = 1,5)",
+  "45° Standard Elbow": "Curva de 45° padrão",
+  "Tee Fitting (Through Run)": "Tê (fluxo no trecho reto)",
+  "Tee Fitting (Branch Flow 90°)": "Tê (fluxo na derivação de 90°)",
+  "Concentric Reducer (Gradual Taper)": "Redução concêntrica gradual",
+  "Sudden Contraction / Bushing": "Contração abrupta / bucha de redução",
+  "Custom Hydronic Component / Accessory": "Componente / acessório hidráulico personalizado",
+  "Rectangular Radius Elbow (Experimental)": "Curva retangular com raio (experimental)",
+  "Rectangular Radius Elbow — Geometric Calculation (Experimental)": "Curva retangular com raio — cálculo geométrico (experimental)",
+  "Equal Friction": "Perda de carga constante",
+  "Velocity Method": "Método da velocidade",
+  "Manual Dimensions": "Dimensões manuais",
+  "Combined Constraints": "Restrições combinadas",
+  "Airflow + friction target": "Vazão + perda de carga desejada",
+  "Airflow + desired velocity": "Vazão + velocidade desejada",
+  "Airflow + duct size": "Vazão + dimensões do duto",
+  "Velocity + friction limit": "Velocidade + limite de perda de carga",
+  "Calculation Output & ASHRAE Aerodynamics": "Resultados do cálculo e aerodinâmica ASHRAE",
+  "Accessory Catalog (Geometric / Co)": "Catálogo de acessórios (geométrico / Co)",
+  "User-Inputted Custom Accessory (Direct ΔP in Pa)": "Acessório personalizado (ΔP direto em Pa)",
+  "Select Accessory": "Selecionar acessório",
+  "Accessory / Equipment Name": "Nome do acessório / equipamento",
+  "Actual Pressure Drop (Pa)": "Perda de pressão real (Pa)",
+  "Direct Pa Input": "Entrada direta em Pa",
+  "Hydronic Piping Sizer & Darcy-Weisbach Engine": "Dimensionamento hidráulico de tubulações — Darcy-Weisbach",
+  "Darcy-Weisbach Hydraulic Output": "Resultados hidráulicos Darcy-Weisbach",
+  "Catalog Valves (K-Factor)": "Válvulas do catálogo (coeficiente K)",
+  "Custom K-Value": "Coeficiente K personalizado",
+  "Direct Loss (Pa / kPa)": "Perda direta (Pa / kPa)",
+  "Direct Pressure Drop": "Perda de pressão direta",
+  "Fixed Duct Height (Vertical Void Limit)": "Altura fixa do duto (limite de espaço vertical)",
+  "Fixed Duct Width (Shaft / Wall Limit)": "Largura fixa do duto (limite de shaft / parede)",
+  "Rectangular radius elbows use experimental geometric calculation only. Other accessories retain existing methods.": "Curvas retangulares com raio utilizam somente o cálculo geométrico experimental. Os demais acessórios mantêm os métodos existentes."
+};
+  const technical = (value: string) => language === 'pt-BR' ? technicalLabels[value] ?? value : value;
   // Inputs
   const [flowRateM3h, setFlowRateM3h] = useState<number>(14.5); // ~64 GPM, 4.03 L/s
   const [pipeFlowUnit, setPipeFlowUnit] = useState<'m3h' | 'ls' | 'gpm'>('m3h');
@@ -274,7 +379,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              Hydronic Piping Sizer &amp; Darcy-Weisbach Engine
+              {technical("Hydronic Piping Sizer & Darcy-Weisbach Engine")}
             </h1>
             <p className="text-xs text-slate-500 mt-1">
               Rigorous friction loss calculations for water up to 100°C using temperature-dependent density and viscosity formulations (Tanaka / Vogel), Colebrook-White friction factor, and valve minor loss coefficients.
@@ -338,7 +443,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                   { label: 'High Temp', t: 95 },
                 ].map((item) => (
                   <button
-                    key={item.label}
+                    key={technical(item.label)}
                     onClick={() => setWaterTempC(item.t)}
                     className={`py-1 text-[11px] rounded border transition-colors ${
                       waterTempC === item.t
@@ -346,7 +451,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    {item.label} ({item.t}°C)
+                    {technical(item.label)} ({item.t}°C)
                   </button>
                 ))}
               </div>
@@ -456,13 +561,13 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
               >
                 {Object.entries(PIPE_ROUGHNESS).map(([key, val]) => (
                   <option key={key} value={key}>
-                    {val.name} (ε = {val.roughnessMm} mm)
+                    {technical(val.name)} (ε = {val.roughnessMm} mm)
                   </option>
                 ))}
               </select>
               {isTempTooHighForMaterial && (
                 <div className="mt-1.5 p-2 bg-red-50 border border-red-200 text-xs text-red-800 rounded">
-                  Temperature warning: {materialInfo.name} has a maximum rated temperature of {materialInfo.maxTempC}°C. Current water temp is {waterTempC}°C.
+                  Temperature warning: {technical(materialInfo.name)} has a maximum rated temperature of {materialInfo.maxTempC}°C. Current water temp is {waterTempC}°C.
                 </div>
               )}
             </div>
@@ -520,7 +625,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
           {/* Hydraulic Calculation Output Card */}
           <div className="bg-white border border-slate-200 rounded-lg p-5">
             <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">
-              Darcy-Weisbach Hydraulic Output
+              {technical("Darcy-Weisbach Hydraulic Output")}
             </h2>
 
             {/* KPI Banner */}
@@ -655,7 +760,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Catalog Valves (K-Factor)
+                {technical("Catalog Valves (K-Factor)")}
               </button>
               <button
                 type="button"
@@ -666,7 +771,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Custom K-Value
+                {technical("Custom K-Value")}
               </button>
               <button
                 type="button"
@@ -677,7 +782,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Direct Loss (Pa / kPa)
+                {technical("Direct Loss (Pa / kPa)")}
               </button>
             </div>
 
@@ -694,7 +799,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                     >
                       {PIPE_FITTINGS_CATALOG.filter((f) => f.type !== 'custom_user_fitting').map((f) => (
                         <option key={f.type} value={f.type}>
-                          [{f.category.toUpperCase()}] {f.name} (K = {f.defaultK})
+                          [{f.category.toUpperCase()}] {technical(f.name)} (K = {f.defaultK})
                         </option>
                       ))}
                     </select>
@@ -792,7 +897,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                     </div>
                     <div className="sm:col-span-4">
                       <label className="text-xs font-medium text-slate-700 block mb-1">
-                        Direct Pressure Drop
+                        {technical("Direct Pressure Drop")}
                       </label>
                       <div className="flex items-center gap-1.5">
                         <input
@@ -894,7 +999,7 @@ export const PipeSizerTab: React.FC<PipeSizerTabProps> = ({ language = 'en',
                   <div className="flex-1 pr-3">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-slate-800">
-                        {fit.quantity}× {fit.name}
+                        {fit.quantity}× {technical(fit.name)}
                       </span>
                       {fit.lossMethod === 'direct_loss' ? (
                         <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
