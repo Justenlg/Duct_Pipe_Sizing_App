@@ -235,7 +235,17 @@ export interface ReportOutputOptions {
   location?: string;
 }
 
+export interface TdcFabricationSettings {
+  pressurePa: 250 | 500 | 700 | 1000 | 1300;
+  regime: 'positive' | 'negative' | 'both';
+  flangeMm: 20 | 25 | 30 | 35;
+  moduleLengthMm: number;
+  material: 'galvanized' | 'stainless' | 'aluminum';
+}
 export interface ProjectSettings {
+  tdcFabrication?: TdcFabricationSettings;
+  tdcBySection?: Record<string, TdcFabricationSettings>;
+  includeTdcPreview?: boolean;
   projectName: string;
   designerName: string;
   clientName?: string;
