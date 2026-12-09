@@ -16,6 +16,34 @@ import {
 } from '../utils/fluidMechanics';
 import { DUCT_ROUGHNESS, DUCT_FITTINGS_CATALOG, DESIGN_VELOCITY_GUIDELINES } from '../utils/fittingCatalog';
 
+// Empirical reference data from Air Duct Calculation; not a verified ASHRAE/SMACNA table.
+type GeometricEntry = DuctFittingEntry & { radiusMm?: number; elbowAngle?: number; vanes?: number };
+const geometricTypes = ['rect_elbow_90_radius', 'rect_elbow_90_vanes', 'rect_elbow_45'];
+const isGeometric = (type: string) => geometricTypes.includes(type);
+function interpolate(x: number, xs: number[], ys: number[]) {
+  if (x <= xs[0]) return ys[0];
+  for (let i=1;i<xs.length;i++) if (x<=xs[i]) return ys[i-1]+(ys[i]-ys[i-1])*(x-xs[i-1])/(xs[i]-xs[i-1]);
+  return ys[ys.length-1];
+}
+function geometricCo(a:number,b:number,q:number,r:number,angle:number,vanes:number,nu:number): number | null {
+  if (![a,b,q,r,nu].every(x=>Number.isFinite(x)&&x>0)) return null;
+  const v=q/3600/(a*b/1e6), re=v*2*a*b/(a+b)/1000/nu;
+  if (vanes===0) {
+    if(a/b<.25||a/b>2||r/b<.25||r/b>1.5||re<63492||re>355556||angle<30||angle>90) return null;
+    const matrix=[[301.86/240,142.98/240,116.51/240,105.91/240],[47.7/60,22.94/60,18.35/60,16.51/60],[39.38/60,18.87/60,15.59/60,13.13/60],[35.24/60,16.82/60,13.62/60,12.01/60],[33.59/60,15.96/60,12.60/60,11.76/60],[35.78/60,16.51/60,12.84/60,11.93/60]];
+    const cg=interpolate(a/b,[.25,.5,.75,1,1.5,2],matrix.map(row=>interpolate(r/b,[.25,.5,1,1.5],row)));
+    return cg*interpolate(re,[63492,95238,126984,142857,158730,174603],[1.389,1.234,1.109,1.060,1.011,1])*angle/90;
+  }
+  if(a!==300||b!==400||angle!==90||!Number.isInteger(vanes)||vanes<1||vanes>3) return null;
+  const radiusData=[[17.37,15.77,14.70,9.88],[16.22,14.41,11.86,3.95],[14.98,11.48,8.21,5.02]];
+  const flowData=[[4.97,7.15,15.77,35.47],[4.60,6.70,14.41,31.06],[3.61,5.31,11.48,23.68]];
+  const flows=[2400,3000,4800,7200];
+  if(q===4800&&r>=100&&r<=400) return interpolate(r,[100,150,200,400],radiusData[vanes-1])/(.6*v*v);
+  if(r===150&&q>=2400&&q<=7200) return interpolate(q,flows,flowData[vanes-1].map((p,i)=>p/(.6*(flows[i]/432)**2)));
+  return null;
+}
+
+
 interface DuctulatorTabProps {
   unitSystem: UnitSystem;
   installationType: InstallationType;
@@ -66,37 +94,15 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   const [targetAspectRatio, setTargetAspectRatio] = useState<number>(1.2);
 
   // Fitting additions for this duct section
-  const [selectedFittings, setSelectedFittings] = useState<DuctFittingEntry[]>([
-    {
-      id: 'df-1',
-      type: 'rect_elbow_90_vanes',
-      name: 'Rectangular 90° Elbow w/ Turning Vanes',
-      quantity: 2,
-      calculatedLossCo: 0.20,
-      pressureDropPa: 0,
-    },
-    {
-      id: 'df-2',
-      type: 'vcd_opposed_blade',
-      name: 'VCD - Opposed Blade Volume Control Damper',
-      quantity: 1,
-      damperAngleDeg: 15,
-      calculatedLossCo: 0.52,
-      pressureDropPa: 0,
-    },
-    {
-      id: 'df-3',
-      type: 'fire_damper_multiblade',
-      name: 'Fire / Smoke Damper - Aerofoil Dynamic Multi-blade',
-      quantity: 1,
-      calculatedLossCo: 0.28,
-      pressureDropPa: 0,
-    },
+  const [selectedFittings, setSelectedFittings] = useState<GeometricEntry[]>([
   ]);
 
   // Selected fitting to add
   const [fittingToAddType, setFittingToAddType] = useState<string>('weather_louvre_intake');
   const [accessoryCategoryFilter, setAccessoryCategoryFilter] = useState<string>('all');
+  const [radiusMm,setRadiusMm]=useState(150);
+  const [elbowAngle,setElbowAngle]=useState(90);
+  const [vanes,setVanes]=useState(0);
   const [fittingQty, setFittingQty] = useState<number>(1);
   const [damperAngle, setDamperAngle] = useState<number>(0);
   const [flexSagPct, setFlexSagPct] = useState<number>(15);
@@ -273,7 +279,10 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
       let loss = 0;
       let co = fit.calculatedLossCo;
 
-      if (fit.lossMethod === 'direct_pressure_drop' && fit.directPressureDropPa !== undefined && fit.directPressureDropPa > 0) {
+      if (isGeometric(fit.type)) {
+        co = shape === 'rectangular' ? geometricCo(heightMm,widthMm,airflowM3h,fit.radiusMm ?? 150,fit.elbowAngle ?? 90,fit.vanes ?? 0,airProps.kinematicViscosity) ?? NaN : NaN;
+        loss = co * pv * fit.quantity;
+      } else if (fit.lossMethod === 'direct_pressure_drop' && fit.directPressureDropPa !== undefined && fit.directPressureDropPa > 0) {
         // User inputted actual pressure drop in Pa
         loss = fit.directPressureDropPa * fit.quantity;
         co = pv > 0 ? Number((fit.directPressureDropPa / pv).toFixed(2)) : fit.calculatedLossCo;
@@ -349,10 +358,15 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
       else if (damperAngle === 45) lossCo = 12.0;
     }
 
-    const newFit: DuctFittingEntry = {
+    const geo = isGeometric(def.type);
+    const computed = geo && shape === 'rectangular' ? geometricCo(heightMm,widthMm,airflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity) : null;
+    if (geo && computed === null) return;
+    if (computed !== null) lossCo = computed;
+    const newFit: GeometricEntry = {
+      ...(geo ? {radiusMm,elbowAngle,vanes} : {}),
       id: Math.random().toString(36).substring(2, 9),
       type: def.type,
-      name: def.name,
+      name: geo ? 'Rectangular Radius Elbow (Experimental)' : def.name,
       category: def.category,
       quantity: fittingQty,
       lossMethod: 'ashrae_coefficient',
@@ -392,6 +406,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
   };
 
   const handleSendToNetwork = () => {
+    if (!Number.isFinite(aerodynamicResult.totalDp)) return;
     if (velocityLocked && velocitySize && !velocitySize.feasible) return;
     if (onAddDuctSectionToNetwork) {
       const section = {
@@ -1056,7 +1071,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   3. Duct Accessories, Fittings &amp; Equipment Losses
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Calculate dynamic losses via ASHRAE local loss coefficients (Co) or enter custom accessories with actual pressure drops in Pa.
+                  Rectangular radius elbows use experimental geometric calculation only. Other accessories retain existing methods.
                 </p>
               </div>
               <div className="text-right">
@@ -1076,7 +1091,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                ASHRAE Fitting Coefficients (ΔP = Co × Pv)
+                Accessory Catalog (Geometric / Co)
               </button>
               <button
                 type="button"
@@ -1131,16 +1146,16 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div className="sm:col-span-8">
                       <label className="text-xs font-medium text-slate-700 block mb-1">
-                        Select Standard ASHRAE Accessory
+                        Select Accessory
                       </label>
                       <select
                         value={fittingToAddType}
                         onChange={(e) => setFittingToAddType(e.target.value)}
                         className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
                       >
-                        {filteredCatalog.map((f) => (
+                        {filteredCatalog.filter(f => !isGeometric(f.type) || f.type === 'rect_elbow_90_radius').map((f) => (
                           <option key={f.type} value={f.type}>
-                            [{f.category.toUpperCase()}] {f.name} (ASHRAE Co = {f.defaultCo.toFixed(2)})
+                            [{f.category.toUpperCase()}] {isGeometric(f.type) ? 'Rectangular Radius Elbow — Geometric Calculation (Experimental)' : f.name + ' (ASHRAE Co = ' + f.defaultCo.toFixed(2) + ')'}
                           </option>
                         ))}
                       </select>
@@ -1159,6 +1174,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                         <button
                           type="button"
                           onClick={handleAddFitting}
+                          disabled={isGeometric(fittingToAddType) && (shape !== 'rectangular' || geometricCo(heightMm,widthMm,airflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity) === null)}
                           className="flex-1 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded transition-colors whitespace-nowrap cursor-pointer"
                         >
                           + Add Accessory
@@ -1167,6 +1183,19 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                     </div>
                   </div>
 
+                  {isGeometric(fittingToAddType) && (
+                    <div className="border-t pt-3 space-y-2 text-xs">
+                      <strong>Geometric Calculation (Experimental)</strong>
+                      <p>Height A: {heightMm} mm · Width B: {widthMm} mm · Airflow: {airflowM3h.toFixed(1)} m³/h</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        <label>Radius R (mm)<input className="w-full border rounded p-1" type="number" min="1" value={radiusMm} onChange={e=>setRadiusMm(Number(e.target.value))}/></label>
+                        <label>Angle<select className="w-full border rounded p-1" value={elbowAngle} onChange={e=>setElbowAngle(Number(e.target.value))}>{[30,45,60,90].map(x=><option key={x} value={x}>{x}°</option>)}</select></label>
+                        <label>Turning vanes<select className="w-full border rounded p-1" value={vanes} onChange={e=>setVanes(Number(e.target.value))}>{[0,1,2,3].map(x=><option key={x} value={x}>{x}</option>)}</select></label>
+                      </div>
+                      {shape !== 'rectangular' || geometricCo(heightMm,widthMm,airflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity) === null ? <p className="text-red-700">Outside experimental range. Cannot add fitting.</p> : <p>Unit pressure drop: {(geometricCo(heightMm,widthMm,airflowM3h,radiusMm,elbowAngle,vanes,airProps.kinematicViscosity)!*aerodynamicResult.velocityPressurePa).toFixed(2)} Pa</p>}
+                      <p>Empirical reference data; not a verified normative calculation. Vaned curves have restricted geometry and airflow ranges.</p>
+                    </div>
+                  )}
                   {/* Dynamic options for VCD / Flex duct */}
                   {fittingToAddType.startsWith('vcd') && (
                     <div className="pt-2 border-t border-slate-200 text-xs">
@@ -1340,7 +1369,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                         </span>
                       ) : (
                         <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
-                          ASHRAE Co
+                          {isGeometric(fit.type) ? 'Geometric (Experimental)' : 'ASHRAE Co'}
                         </span>
                       )}
                     </div>
@@ -1351,7 +1380,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                         </span>
                       ) : (
                         <span>
-                          ASHRAE Co = {fit.calculatedLossCo.toFixed(2)} · (Co × Pv = {(fit.calculatedLossCo * aerodynamicResult.velocityPressurePa).toFixed(1)} Pa each)
+                          {isGeometric(fit.type) ? (Number.isFinite(fit.pressureDropPa) ? `R=${fit.radiusMm} mm · ${fit.elbowAngle}° · ${fit.vanes} vanes · Co=${fit.calculatedLossCo.toFixed(4)}` : 'Outside experimental range — remove or resize fitting') : `ASHRAE Co = ${fit.calculatedLossCo.toFixed(2)} · (Co × Pv = ${(fit.calculatedLossCo * aerodynamicResult.velocityPressurePa).toFixed(1)} Pa each)`}
                         </span>
                       )}
                       {fit.damperAngleDeg !== undefined && ` · ${fit.damperAngleDeg}° Blade Angle`}
