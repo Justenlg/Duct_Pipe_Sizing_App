@@ -72,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
       name: tr("Design Report", "Relatório de projeto"),
       badge: tr("Report & BOQ", "Relatório e quantitativos"),
       icon: FileSpreadsheet,
-      title: 'EndyFlowCalc Design Report, Technical Schedules & BOQ',
+      title: 'JFlow Design Report, Technical Schedules & BOQ',
     },
     {
       id: 'clear' as const,
@@ -91,15 +91,15 @@ export const Header: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 bg-slate-900 border-b border-slate-800 text-white shadow-md">
+    <header className="sticky top-0 z-30 bg-black border-b border-slate-800 text-white shadow-md">
       {/* Top Tier: Brand & Global Engineering Controls */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-4">
           {/* Brand Wordmark & Logo */}
           <div className="flex items-center gap-2.5 shrink-0">
             <img
-              src="/public/assets/aistudio/endyflow_c47de3c5.png"
-              alt="EndyFlowCalc"
+              src="/jflow-icon.png"
+              alt="JFlow"
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-contain bg-slate-800 p-0.5 border border-slate-700 shadow-xs"
               onError={(e) => {
                 // Fallback to SVG if needed
@@ -109,10 +109,10 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <span className="text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">
-                  EndyFlowCalc
+                  <span className="text-red-500">J</span>Flow
                 </span>
-                <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                  HVAC &amp; Hydronic
+                <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                  HVAC Design &amp; Calculation
                 </span>
               </div>
               <span className="text-[10px] text-slate-400 hidden xs:inline-block">
@@ -178,7 +178,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onExportPdf}
               className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors whitespace-nowrap shadow-sm shrink-0 cursor-pointer"
-              title="Export complete EndyFlowCalc Design Report to PDF"
+              title="Export complete JFlow Design Report to PDF"
             >
               <FileDown className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">{tr("Export Report PDF", "Exportar relatório PDF")}</span>
