@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 
 interface BoqReportTabProps {
+  language?: 'en' | 'pt-BR';
   unitSystem: UnitSystem;
   ductSections: DuctSection[];
   pipeSections: PipeSection[];
@@ -46,12 +47,13 @@ interface BoqReportTabProps {
   onUpdateSettings: (settings: ProjectSettings) => void;
 }
 
-export const BoqReportTab: React.FC<BoqReportTabProps> = ({
+export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
   ductSections,
   pipeSections,
   settings,
   onUpdateSettings,
 }) => {
+  const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [showCostSettingsModal, setShowCostSettingsModal] = useState(false);
@@ -250,7 +252,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
               title="Customize project name, signatories, logo, and report content"
             >
               <Sliders className="w-3.5 h-3.5 text-blue-600" />
-              <span>Report Options &amp; Approvals</span>
+              <span>{tr("Report Options & Approvals", "Opções do relatório e aprovações")}</span>
             </button>
 
             <button
@@ -259,7 +261,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg transition-colors cursor-pointer"
               title="Set rates for sheet metal, insulation, and labor"
             >
-              <span>Unit Rates</span>
+              <span>{tr("Unit Rates", "Preços unitários")}</span>
             </button>
 
             <div className="flex items-center gap-1.5">
@@ -270,7 +272,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 title="Export Bill of Quantities takeoff to CSV spreadsheet"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-                <span>BOQ CSV</span>
+                <span>{tr("BOQ CSV", "Quantitativos CSV")}</span>
               </button>
 
               <button
@@ -280,7 +282,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 title="Export Duct and Piping sizing schedules to CSV"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Schedules CSV</span>
+                <span>{tr("Schedules CSV", "Tabelas CSV")}</span>
               </button>
 
               <button
@@ -290,7 +292,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 title="Print report or save as PDF via system print dialog"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-600" />
-                <span>Print</span>
+                <span>{tr("Print", "Imprimir")}</span>
               </button>
             </div>
 
@@ -301,7 +303,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
               title="Generate and download customized PDF Design Report"
             >
               <FileDown className="w-4 h-4" />
-              <span>Download PDF Report</span>
+              <span>{tr("Download PDF Report", "Baixar relatório PDF")}</span>
             </button>
           </div>
         </div>
@@ -402,7 +404,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                   alt="Company Logo"
                   className="h-5 max-w-[80px] object-contain"
                 />
-                <span className="text-[11px] font-medium text-slate-700">Logo Applied</span>
+                <span className="text-[11px] font-medium text-slate-700">{tr("Logo Applied", "Logotipo aplicado")}</span>
                 <button
                   type="button"
                   onClick={handleRemoveLogo}
@@ -419,7 +421,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer"
               >
                 <Upload className="w-3 h-3 text-slate-500" />
-                <span>Upload Company Logo</span>
+                <span>{tr("Upload Company Logo", "Enviar logotipo da empresa")}</span>
               </button>
             )}
           </div>
@@ -469,7 +471,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 >
                   <div className="flex items-center gap-1.5 text-xs text-slate-300 group-hover:text-blue-300 font-medium">
                     <ImageIcon className="w-4 h-4 text-slate-400 group-hover:text-blue-400" />
-                    <span>Upload Company Logo</span>
+                    <span>{tr("Upload Company Logo", "Enviar logotipo da empresa")}</span>
                   </div>
                   <span className="text-[10px] text-slate-400 block mt-0.5">PNG, JPG, SVG</span>
                 </div>
@@ -497,7 +499,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                <span className="text-slate-400 font-medium block text-[10px] uppercase">Project Name</span>
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">{tr("Project Name", "Nome do projeto")}</span>
                 <span className="text-slate-900 font-bold text-sm block mt-0.5 truncate" title={settings.projectName}>
                   {settings.projectName || 'Central HVAC Plant'}
                 </span>
@@ -507,7 +509,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
               </div>
 
               <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                <span className="text-slate-400 font-medium block text-[10px] uppercase">Job Reference</span>
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">{tr("Job Reference", "Referência do projeto")}</span>
                 <span className="text-slate-900 font-mono font-bold text-sm block mt-0.5">
                   {settings.projectNumber || reportOptions.projectNumber || 'EFC-2026-001'}
                 </span>
@@ -517,7 +519,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
               </div>
 
               <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                <span className="text-slate-400 font-medium block text-[10px] uppercase">Lead Designer</span>
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">{tr("Lead Designer", "Projetista responsável")}</span>
                 <span className="text-slate-900 font-bold text-sm block mt-0.5 truncate">
                   {approval.preparedBy.name || settings.designerName || 'Lead Mechanical Engineer'}
                 </span>
@@ -527,7 +529,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
               </div>
 
               <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs">
-                <span className="text-slate-400 font-medium block text-[10px] uppercase">Standards &amp; Fluid</span>
+                <span className="text-slate-400 font-medium block text-[10px] uppercase">{tr("Standards & Fluid", "Normas e fluido")}</span>
                 <span className="text-slate-900 font-medium text-xs block mt-0.5">
                   ASHRAE Fundamentals &amp; SMACNA
                 </span>
@@ -612,7 +614,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <span>1. HVAC Ductwork Network Sizing Schedule</span>
+                  <span>{tr("1. HVAC Ductwork Network Sizing Schedule", "1. Tabela de dimensionamento da rede de dutos")}</span>
                   <span className="text-[11px] font-normal normal-case text-slate-500 font-mono">
                     ({ductSections.length} sections)
                   </span>
@@ -628,15 +630,15 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 <thead>
                   <tr className="bg-slate-900 text-white font-semibold">
                     <th className="py-2 px-3 text-center w-10">#</th>
-                    <th className="py-2 px-3">Section Description</th>
-                    <th className="py-2 px-3 text-right">Airflow</th>
-                    <th className="py-2 px-3 text-center">Dimensions</th>
-                    <th className="py-2 px-3 text-right">Velocity</th>
-                    <th className="py-2 px-3 text-right">Unit Loss</th>
-                    <th className="py-2 px-3 text-right">Length</th>
-                    <th className="py-2 px-3 text-right">Straight ΔP</th>
-                    <th className="py-2 px-3 text-right">Fittings ΔP</th>
-                    <th className="py-2 px-3 text-right">Total ΔP</th>
+                    <th className="py-2 px-3">{tr("Section Description", "Descrição do trecho")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Airflow", "Vazão de ar")}</th>
+                    <th className="py-2 px-3 text-center">{tr("Dimensions", "Dimensões")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Velocity", "Velocidade")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Unit Loss", "Perda unitária")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Length", "Comprimento")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Straight ΔP", "ΔP distribuída")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Fittings ΔP", "ΔP localizada")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Total ΔP", "ΔP total")}</th>
                     <th className="py-2 px-3 text-center">SMACNA</th>
                   </tr>
                 </thead>
@@ -680,7 +682,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                  <span>2. Hydronic Piping Network Sizing Schedule</span>
+                  <span>{tr("2. Hydronic Piping Network Sizing Schedule", "2. Tabela de dimensionamento da rede hidráulica")}</span>
                   <span className="text-[11px] font-normal normal-case text-slate-500 font-mono">
                     ({pipeSections.length} sections)
                   </span>
@@ -696,16 +698,16 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 <thead>
                   <tr className="bg-slate-900 text-white font-semibold">
                     <th className="py-2 px-3 text-center w-10">#</th>
-                    <th className="py-2 px-3">Conduit Description</th>
-                    <th className="py-2 px-3 text-center">Nominal Size</th>
-                    <th className="py-2 px-3 text-right">Flow Rate</th>
-                    <th className="py-2 px-3 text-right">Velocity</th>
-                    <th className="py-2 px-3 text-right">Reynolds Re</th>
-                    <th className="py-2 px-3 text-right">Friction f</th>
-                    <th className="py-2 px-3 text-right">Length</th>
-                    <th className="py-2 px-3 text-right">Pipe Head</th>
-                    <th className="py-2 px-3 text-right">Valves Head</th>
-                    <th className="py-2 px-3 text-right">Total Head</th>
+                    <th className="py-2 px-3">{tr("Conduit Description", "Descrição da tubulação")}</th>
+                    <th className="py-2 px-3 text-center">{tr("Nominal Size", "Diâmetro nominal")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Flow Rate", "Vazão")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Velocity", "Velocidade")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Reynolds Re", "Reynolds Re")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Friction f", "Atrito f")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Length", "Comprimento")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Pipe Head", "Perda na tubulação")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Valves Head", "Perda nas válvulas")}</th>
+                    <th className="py-2 px-3 text-right">{tr("Total Head", "Perda total")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -789,24 +791,24 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-slate-900 text-white font-semibold">
-                    <th className="py-2.5 px-3 text-center w-14">Code</th>
-                    <th className="py-2.5 px-3 w-28">Category</th>
+                    <th className="py-2.5 px-3 text-center w-14">{tr("Code", "Código")}</th>
+                    <th className="py-2.5 px-3 w-28">{tr("Category", "Categoria")}</th>
                     {reportOptions.includeBoqPricing !== false ? (
                       <>
-                        <th className="py-2.5 px-3">Description &amp; Specification</th>
-                        <th className="py-2.5 px-3 text-right w-18">Qty</th>
-                        <th className="py-2.5 px-3 text-center w-12">Unit</th>
-                        <th className="py-2.5 px-3 text-right w-22">Total Weight</th>
-                        <th className="py-2.5 px-3 text-right w-22">Unit Rate</th>
-                        <th className="py-2.5 px-3 text-right w-26">Total Amount</th>
+                        <th className="py-2.5 px-3">{tr("Description & Specification", "Descrição e especificação")}</th>
+                        <th className="py-2.5 px-3 text-right w-18">{tr("Qty", "Qtd.")}</th>
+                        <th className="py-2.5 px-3 text-center w-12">{tr("Unit", "Unidade")}</th>
+                        <th className="py-2.5 px-3 text-right w-22">{tr("Total Weight", "Peso total")}</th>
+                        <th className="py-2.5 px-3 text-right w-22">{tr("Unit Rate", "Preço unitário")}</th>
+                        <th className="py-2.5 px-3 text-right w-26">{tr("Total Amount", "Valor total")}</th>
                       </>
                     ) : (
                       <>
-                        <th className="py-2.5 px-3">Description</th>
-                        <th className="py-2.5 px-3">Specification</th>
-                        <th className="py-2.5 px-3 text-right w-18">Qty</th>
-                        <th className="py-2.5 px-3 text-center w-12">Unit</th>
-                        <th className="py-2.5 px-3 text-right w-24">Total Weight</th>
+                        <th className="py-2.5 px-3">{tr("Description", "Descrição")}</th>
+                        <th className="py-2.5 px-3">{tr("Specification", "Especificação")}</th>
+                        <th className="py-2.5 px-3 text-right w-18">{tr("Qty", "Qtd.")}</th>
+                        <th className="py-2.5 px-3 text-center w-12">{tr("Unit", "Unidade")}</th>
+                        <th className="py-2.5 px-3 text-right w-24">{tr("Total Weight", "Peso total")}</th>
                       </>
                     )}
                   </tr>
@@ -929,19 +931,19 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 </div>
                 <div className="space-y-2 text-xs text-slate-700">
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Signature:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Signature:", "Assinatura:")}</span>
                     <span className="text-slate-400 select-none tracking-widest text-xs font-mono font-bold overflow-hidden truncate">
                       ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Name:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Name:", "Nome:")}</span>
                     <div className="flex-1 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-semibold truncate">
                       {approval.preparedBy.name || ''}
                     </div>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Date:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Date:", "Data:")}</span>
                     <div className="w-36 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-mono text-xs truncate">
                       {approval.preparedBy.date || ''}
                     </div>
@@ -956,19 +958,19 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 </div>
                 <div className="space-y-2 text-xs text-slate-700">
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Signature:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Signature:", "Assinatura:")}</span>
                     <span className="text-slate-400 select-none tracking-widest text-xs font-mono font-bold overflow-hidden truncate">
                       ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Name:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Name:", "Nome:")}</span>
                     <div className="flex-1 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-semibold truncate">
                       {approval.checkedBy.name || ''}
                     </div>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Date:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Date:", "Data:")}</span>
                     <div className="w-36 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-mono text-xs truncate">
                       {approval.checkedBy.date || ''}
                     </div>
@@ -983,19 +985,19 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 </div>
                 <div className="space-y-2 text-xs text-slate-700">
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Signature:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Signature:", "Assinatura:")}</span>
                     <span className="text-slate-400 select-none tracking-widest text-xs font-mono font-bold overflow-hidden truncate">
                       ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪ ▪
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Name:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Name:", "Nome:")}</span>
                     <div className="flex-1 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-semibold truncate">
                       {approval.approvedBy.name || ''}
                     </div>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-slate-600 font-medium shrink-0">Date:</span>
+                    <span className="text-slate-600 font-medium shrink-0">{tr("Date:", "Data:")}</span>
                     <div className="w-36 border-b border-slate-500 min-h-[19px] px-1 text-slate-900 font-mono text-xs truncate">
                       {approval.approvedBy.date || ''}
                     </div>
@@ -1053,7 +1055,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
             <div className="p-4 sm:p-6 overflow-y-auto space-y-6 text-xs">
               {/* 1. Company Logo Uploader */}
               <div className="space-y-2 bg-slate-50 p-4 rounded-lg border border-slate-200">
-                <span className="font-bold text-slate-800 text-sm block">Company &amp; Organization Logo</span>
+                <span className="font-bold text-slate-800 text-sm block">{tr("Company & Organization Logo", "Logotipo da empresa")}</span>
                 <p className="text-slate-500 text-xs">
                   Upload your engineering firm or client logo. It will be printed on the top header of both the PDF report and live preview.
                 </p>
@@ -1067,7 +1069,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                         className="h-10 max-w-[140px] object-contain"
                       />
                       <div className="space-y-1">
-                        <span className="text-xs font-semibold text-emerald-700 block">Logo Active</span>
+                        <span className="text-xs font-semibold text-emerald-700 block">{tr("Logo Active", "Logotipo ativo")}</span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -1094,7 +1096,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 border-2 border-dashed border-slate-300 rounded-lg text-slate-700 font-semibold cursor-pointer transition-colors"
                     >
                       <Upload className="w-4 h-4 text-slate-500" />
-                      <span>Choose Logo File (PNG, JPG, SVG, WebP)</span>
+                      <span>{tr("Choose Logo File (PNG, JPG, SVG, WebP)", "Selecionar logotipo (PNG, JPG, SVG, WebP)")}</span>
                     </button>
                   )}
                 </div>
@@ -1108,7 +1110,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-slate-700 font-semibold block mb-1">Project Name</label>
+                    <label className="text-slate-700 font-semibold block mb-1">{tr("Project Name", "Nome do projeto")}</label>
                     <input
                       type="text"
                       value={settings.projectName}
@@ -1119,7 +1121,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-slate-700 font-semibold block mb-1">Client / Owner Name</label>
+                    <label className="text-slate-700 font-semibold block mb-1">{tr("Client / Owner Name", "Nome do cliente / proprietário")}</label>
                     <input
                       type="text"
                       value={settings.clientName || reportOptions.clientName || ''}
@@ -1136,7 +1138,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-slate-700 font-semibold block mb-1">Project / Job Number</label>
+                    <label className="text-slate-700 font-semibold block mb-1">{tr("Project / Job Number", "Número do projeto")}</label>
                     <input
                       type="text"
                       value={settings.projectNumber || reportOptions.projectNumber || ''}
@@ -1153,7 +1155,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="text-slate-700 font-semibold block mb-1">Revision / Status</label>
+                    <label className="text-slate-700 font-semibold block mb-1">{tr("Revision / Status", "Revisão / situação")}</label>
                     <input
                       type="text"
                       value={settings.revision || reportOptions.revision || ''}
@@ -1186,7 +1188,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
                     />
                     <div>
-                      <span className="font-semibold text-slate-900 block">Ductwork Sizing Schedule</span>
+                      <span className="font-semibold text-slate-900 block">{tr("Ductwork Sizing Schedule", "Tabela de dimensionamento de dutos")}</span>
                       <span className="text-[11px] text-slate-500">Airflows, velocities, Pa/m, straight/fitting losses, gauges</span>
                     </div>
                   </label>
@@ -1199,7 +1201,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
                     />
                     <div>
-                      <span className="font-semibold text-slate-900 block">Hydronic Piping Schedule</span>
+                      <span className="font-semibold text-slate-900 block">{tr("Hydronic Piping Schedule", "Tabela de tubulações hidráulicas")}</span>
                       <span className="text-[11px] text-slate-500">Pipe sizes, velocities, Reynolds, head loss, friction factor</span>
                     </div>
                   </label>
@@ -1213,14 +1215,14 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                         className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
                       />
                       <div>
-                        <span className="font-semibold text-slate-900 block">Bill of Quantities (BOQ)</span>
+                        <span className="font-semibold text-slate-900 block">{tr("Bill of Quantities (BOQ)", "Lista de quantitativos (BOQ)")}</span>
                         <span className="text-[11px] text-slate-500">Item codes, takeoff quantities, and weight schedules</span>
                       </div>
                     </label>
 
                     {reportOptions.includeBoq && (
                       <div className="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-3 pl-6 text-xs">
-                        <span className="text-[11px] font-semibold text-slate-700">Pricing:</span>
+                        <span className="text-[11px] font-semibold text-slate-700">{tr("Pricing:", "Preços:")}</span>
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
                             type="radio"
@@ -1234,7 +1236,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                             }
                             className="text-blue-600 focus:ring-blue-500"
                           />
-                          <span className="text-slate-800 font-medium">With Pricing</span>
+                          <span className="text-slate-800 font-medium">{tr("With Pricing", "Com preços")}</span>
                         </label>
                         <label className="flex items-center gap-1.5 cursor-pointer">
                           <input
@@ -1249,7 +1251,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                             }
                             className="text-blue-600 focus:ring-blue-500"
                           />
-                          <span className="text-slate-800 font-medium">Without Pricing (Unpriced)</span>
+                          <span className="text-slate-800 font-medium">{tr("Without Pricing (Unpriced)", "Sem preços")}</span>
                         </label>
                       </div>
                     )}
@@ -1263,7 +1265,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       className="mt-0.5 rounded text-blue-600 focus:ring-blue-500"
                     />
                     <div>
-                      <span className="font-semibold text-slate-900 block">Approval Sign-Off Block</span>
+                      <span className="font-semibold text-slate-900 block">{tr("Approval Sign-Off Block", "Quadro de aprovações")}</span>
                       <span className="text-[11px] text-slate-500">Prepared by, Checked by, and Approved by sections</span>
                     </div>
                   </label>
@@ -1278,10 +1280,10 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
 
                 {/* Prepared By */}
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
-                  <div className="font-bold text-slate-800 text-xs text-blue-700">1. PREPARED BY</div>
+                  <div className="font-bold text-slate-800 text-xs text-blue-700">{tr("1. PREPARED BY", "1. ELABORADO POR")}</div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Full Name &amp; Credentials</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Full Name & Credentials", "Nome completo e credenciais")}</label>
                       <input
                         type="text"
                         value={approval.preparedBy.name}
@@ -1291,7 +1293,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Job Title / Designation</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Job Title / Designation", "Cargo / função")}</label>
                       <input
                         type="text"
                         value={approval.preparedBy.title}
@@ -1301,7 +1303,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Date</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Date", "Data")}</label>
                       <input
                         type="date"
                         value={approval.preparedBy.date}
@@ -1314,10 +1316,10 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
 
                 {/* Checked By */}
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
-                  <div className="font-bold text-slate-800 text-xs text-indigo-700">2. CHECKED BY</div>
+                  <div className="font-bold text-slate-800 text-xs text-indigo-700">{tr("2. CHECKED BY", "2. VERIFICADO POR")}</div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Full Name &amp; Credentials</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Full Name & Credentials", "Nome completo e credenciais")}</label>
                       <input
                         type="text"
                         value={approval.checkedBy.name}
@@ -1327,7 +1329,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Job Title / Designation</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Job Title / Designation", "Cargo / função")}</label>
                       <input
                         type="text"
                         value={approval.checkedBy.title}
@@ -1337,7 +1339,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Date</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Date", "Data")}</label>
                       <input
                         type="date"
                         value={approval.checkedBy.date}
@@ -1350,10 +1352,10 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
 
                 {/* Approved By */}
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
-                  <div className="font-bold text-slate-800 text-xs text-purple-700">3. APPROVED BY</div>
+                  <div className="font-bold text-slate-800 text-xs text-purple-700">{tr("3. APPROVED BY", "3. APROVADO POR")}</div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Full Name &amp; Credentials</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Full Name & Credentials", "Nome completo e credenciais")}</label>
                       <input
                         type="text"
                         value={approval.approvedBy.name}
@@ -1363,7 +1365,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Job Title / Designation</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Job Title / Designation", "Cargo / função")}</label>
                       <input
                         type="text"
                         value={approval.approvedBy.title}
@@ -1373,7 +1375,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-slate-600 block mb-0.5 text-[11px]">Date</label>
+                      <label className="text-slate-600 block mb-0.5 text-[11px]">{tr("Date", "Data")}</label>
                       <input
                         type="date"
                         value={approval.approvedBy.date}
@@ -1419,7 +1421,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
                 className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 font-medium cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset to Defaults</span>
+                <span>{tr("Reset to Defaults", "Restaurar padrões")}</span>
               </button>
 
               <button
@@ -1439,7 +1441,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-4 border border-slate-200">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">Configure BOQ Unit Cost Rates</h3>
+              <h3 className="text-base font-bold text-slate-900">{tr("Configure BOQ Unit Cost Rates", "Configurar custos unitários")}</h3>
               <button
                 type="button"
                 onClick={() => setShowCostSettingsModal(false)}
@@ -1451,7 +1453,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-slate-700 font-medium block mb-1">Currency Symbol</label>
+                <label className="text-slate-700 font-medium block mb-1">{tr("Currency Symbol", "Símbolo da moeda")}</label>
                 <input
                   type="text"
                   value={settings.currencySymbol}
