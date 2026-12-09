@@ -310,10 +310,12 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
     );
   }, [exactDiameterMm, velocityLocked, velocitySize, shape, rectLockMode, manualDiameterMm]);
 
+  // Hide fixed-coefficient elbows from the selectable catalog; preserve existing entries.
+  const selectableCatalog = DUCT_FITTINGS_CATALOG.filter(item => item.category !== 'elbow' || item.type === 'rect_elbow_90_radius');
   // Filtered duct accessories catalog based on category
   const filteredCatalog = useMemo(() => {
-    if (accessoryCategoryFilter === 'all') return DUCT_FITTINGS_CATALOG;
-    return DUCT_FITTINGS_CATALOG.filter((item) => item.category === accessoryCategoryFilter);
+    if (accessoryCategoryFilter === 'all') return selectableCatalog;
+    return selectableCatalog.filter((item) => item.category === accessoryCategoryFilter);
   }, [accessoryCategoryFilter]);
 
   // Dimensions based on shape and lock mode
@@ -488,7 +490,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
 
   // Add standard ASHRAE catalog fitting handler (ΔP = Co * Pv)
   const handleAddFitting = () => {
-    const def = DUCT_FITTINGS_CATALOG.find((f) => f.type === fittingToAddType);
+    const def = selectableCatalog.find((f) => f.type === fittingToAddType);
     if (!def) return;
 
     let lossCo = def.defaultCo;
@@ -1288,7 +1290,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                       type="button"
                       onClick={() => {
                         setAccessoryCategoryFilter(cat.id);
-                        const firstInCat = DUCT_FITTINGS_CATALOG.find((c) => cat.id === 'all' || c.category === cat.id);
+                        const firstInCat = selectableCatalog.find((c) => cat.id === 'all' || c.category === cat.id);
                         if (firstInCat) setFittingToAddType(firstInCat.type);
                       }}
                       className={`px-2.5 py-1 rounded-md whitespace-nowrap transition-colors cursor-pointer ${
