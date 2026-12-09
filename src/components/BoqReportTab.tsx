@@ -54,6 +54,17 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
   onUpdateSettings,
 }) => {
   const tr = (en: string, pt: string) => language === 'pt-BR' ? pt : en;
+  const [reportTab, setReportTab] = useState('project');
+  const reportTabs = [
+    ['project',tr('Project','Projeto')],
+    ['systems',tr('HVAC Systems','Sistemas HVAC')],
+    ['calculations',tr('Calculation Report','Memorial de cálculo')],
+    ['equipment',tr('Equipment','Equipamentos')],
+    ['fabrication',tr('TDC Fabrication','Fabricação TDC')],
+    ['quantities',tr('Quantity Takeoff','Quantitativos')],
+    ['budget',tr('Cost Estimate','Orçamento')],
+    ['report',tr('Report','Relatório')]
+  ];
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [showCostSettingsModal, setShowCostSettingsModal] = useState(false);
@@ -223,6 +234,43 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
         className="hidden"
       />
 
+      <div className="print:hidden space-y-4">
+        <header className="bg-slate-900 text-white rounded-xl p-5">
+          <p className="text-xs text-slate-300">HVAC &amp; Hydronic Engineering</p>
+          <h1 className="text-xl font-bold">EndyFlowCalc</h1>
+          <p className="text-sm">{tr('Calculation Report & Quantity Takeoff','Memorial de cálculo e quantitativos')}</p>
+        </header>
+        <nav aria-label={tr('Report sections','Seções do relatório')} className="flex flex-wrap gap-2">
+          {reportTabs.map(([id,label])=><button key={id} type="button" aria-pressed={reportTab===id} onClick={()=>setReportTab(id)} className={`px-3 py-2 text-xs font-semibold rounded border ${reportTab===id?'bg-blue-600 text-white border-blue-600':'bg-white text-slate-700 border-slate-200'}`}>{label}</button>)}
+        </nav>
+        {reportTab==='project' ? <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <h2 className="font-bold text-slate-900">{tr('Project Identification','Identificação do projeto')}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {([
+              ['projectName',tr('Project name','Nome do projeto')],
+              ['clientName',tr('Client / Owner','Cliente / contratante')],
+              ['projectNumber',tr('Project number','Código do projeto')],
+              ['revision',tr('Revision','Revisão')],
+              ['location',tr('Project location','Local da obra')],
+              ['designerName',tr('Lead designer','Projetista responsável')],
+              ['technicalResponsible',tr('Responsible professional','Responsável técnico')],
+              ['professionalRegistration',tr('Professional registration (CREA / CFT)','Registro profissional (CREA / CFT)')]
+            ] as const).map(([key,label])=><label key={key} className="text-xs font-medium text-slate-700">{label}<input className="block w-full border border-slate-300 rounded p-2 mt-1" value={settings[key]??''} onChange={e=>onUpdateSettings({...settings,[key]:e.target.value})}/></label>)}
+          </div>
+          <label className="block text-xs font-medium text-slate-700">{tr('Project scope and description','Descrição e escopo do projeto')}<textarea rows={4} className="block w-full border border-slate-300 rounded p-2 mt-1" value={settings.projectScope??''} onChange={e=>onUpdateSettings({...settings,projectScope:e.target.value})}/></label>
+          <div className="flex items-center gap-3 flex-wrap">
+            {settings.companyLogo && <img src={settings.companyLogo} alt={tr('Company logo','Logotipo da empresa')} className="max-h-20 max-w-40 object-contain"/>}
+            <button type="button" className="border rounded px-3 py-2 text-xs" onClick={()=>fileInputRef.current?.click()}>{tr('Upload company logo','Inserir logotipo da empresa')}</button>
+            {settings.companyLogo && <button type="button" className="border rounded px-3 py-2 text-xs" onClick={handleRemoveLogo}>{tr('Remove logo','Remover logotipo')}</button>}
+            {logoUploadError && <span className="text-xs text-red-700">{logoUploadError}</span>}
+          </div>
+        </section> : reportTab!=='report' ? <section className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
+          <h2 className="font-bold text-slate-900">{reportTabs.find(([id])=>id===reportTab)?.[1]}</h2>
+          <p className="text-sm text-slate-500">{tr('Reserved for the next development stages. Existing calculations and exports remain available in Report.','Área reservada para as próximas etapas de desenvolvimento. Os cálculos e exportações existentes continuam disponíveis em Relatório.')}</p>
+          <button type="button" className="border rounded px-3 py-2 text-xs" onClick={()=>setReportTab('report')}>{tr('Open existing report','Abrir relatório existente')}</button>
+        </section> : null}
+      </div>
+      <div className={reportTab==='report'?'space-y-6':'hidden print:block'}>
       {/* Top Header & Report Controls */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -1530,6 +1578,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };
