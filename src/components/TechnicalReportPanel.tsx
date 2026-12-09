@@ -31,7 +31,7 @@ export function TechnicalReportPanel({settings,ducts,pipes,language,tolerance,an
  const ps=pipes.filter(d=>sys.id?settings.pipeSystemAssignments?.[d.id]===sys.id:!systems.some(s=>s.id===settings.pipeSystemAssignments?.[d.id]));
  if(!sys.id&&!ds.length&&!ps.length)continue;
  const suffix=' — '+sys.tag+' '+sys.name;
- add(5,['TAG','mm','m³/h','m','m/s','Pa/m','Pa'],ds.map(d=>[tag('air',d.id),d.shape==='round'?'Ø'+d.diameterMm:d.widthMm+' x '+d.heightMm,n(d.airflowM3h),n(d.lengthM),n(d.velocityMs),n(d.unitFrictionRatePaM),n(d.totalPressureDropPa)]),suffix);
+ add(5,['TAG',tr('Size (mm)','Dimensão (mm)'),tr('Airflow (m³/h)','Vazão (m³/h)'),tr('Length (m)','Comprimento (m)'),tr('Velocity (m/s)','Velocidade (m/s)'),tr('Friction (Pa/m)','Perda unitária (Pa/m)'),tr('Total loss (Pa)','Perda total (Pa)')],ds.map(d=>[tag('air',d.id),d.shape==='round'?'Ø'+d.diameterMm:d.widthMm+' x '+d.heightMm,n(d.airflowM3h),n(d.lengthM),n(d.velocityMs),n(d.unitFrictionRatePaM),n(d.totalPressureDropPa)]),suffix);
  add(6,['TAG','DN','ID mm','m³/h','m','m/s','Pa/m','m H₂O'],ps.map(d=>[tag('water',d.id),d.nominalSize,n(d.innerDiameterMm),n(d.flowRateM3h),n(d.lengthM),n(d.velocityMs),n(d.unitPressureDropPaM),n(d.totalHeadLossM)]),suffix);
  add(7,['TAG',tr('Fitting','Acessório'),tr('Qty','Qtd'),'Co / K','Pa'],[...ds.flatMap(d=>d.fittings.map(f=>[tag('air',d.id),f.name,f.quantity,n(f.calculatedLossCo),n(f.pressureDropPa)])),...ps.flatMap(d=>d.fittings.map(f=>[tag('water',d.id),f.name,f.quantity,n(f.calculatedK),n(f.pressureDropPa)]))],suffix);
  if(!sys.id)continue;
