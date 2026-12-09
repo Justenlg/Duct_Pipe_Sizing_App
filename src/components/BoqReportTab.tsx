@@ -11,6 +11,7 @@ import {
   ProjectSettings,
   ReportApprovalBlock,
   ReportOutputOptions,
+  TdcFabricationSettings,
 } from '../types/hvac';
 import {
   generateBoqItems,
@@ -212,8 +213,41 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
     window.print();
   };
 
+  const fabrication: TdcFabricationSettings = settings.tdcFabrication ?? {pressurePa:250, regime:'both', flangeMm:35, moduleLengthMm:1100, material:'galvanized'};
+  const updateFabrication = (patch: Partial<TdcFabricationSettings>) => onUpdateSettings({...settings, tdcFabrication:{...fabrication,...patch}});
+  const rectangularRuns = ductSections.filter(sec => sec.shape === 'rectangular' && sec.widthMm > 0 && sec.heightMm > 0 && sec.lengthM > 0);
+  const fabricationRows = rectangularRuns.map(sec => {
+    const spec = settings.tdcBySection?.[sec.id] ?? fabrication;
+    const perimeter = 2*(sec.widthMm+sec.heightMm)/1000;
+    const pieces = Math.ceil(sec.lengthM*1000/spec.moduleLengthMm - 1e-9);
+    return {sec,spec,pieces,area:perimeter*sec.lengthM,flange:2*pieces*perimeter,corners:8*pieces};
+  });
+  const fmt = (n:number) => n.toLocaleString(language === 'pt-BR' ? 'pt-BR' : 'en-US',{maximumFractionDigits:2});
+  const pressureClasses = [250,500,700,1000,1300] as const;
   return (
     <div className="space-y-6">
+      <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <div className="flex justify-between items-center gap-2">
+          <h2 className="font-bold text-slate-900">{tr('TDC Fabrication Takeoff — Preliminary','Quantitativos de fabricação TDC — Preliminar')}</h2>
+          <label className="text-xs"><input type="checkbox" checked={settings.includeTdcPreview !== false} onChange={e=>onUpdateSettings({...settings,includeTdcPreview:e.target.checked})}/> {tr('Show','Exibir')}</label>
+        </div>
+        {settings.includeTdcPreview !== false && <>
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <label>{tr('Pressure class (Pa)','Classe de pressão (Pa)')}<select className="block w-full border rounded p-2" value={fabrication.pressurePa} onChange={e=>updateFabrication({pressurePa:Number(e.target.value) as TdcFabricationSettings['pressurePa']})}>{pressureClasses.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
+            <label>{tr('Pressure regime','Regime de pressão')}<select className="block w-full border rounded p-2" value={fabrication.regime} onChange={e=>updateFabrication({regime:e.target.value as TdcFabricationSettings['regime']})}><option value="positive">{tr('Positive','Positiva')}</option><option value="negative">{tr('Negative','Negativa')}</option><option value="both">{tr('Both','Ambas')}</option></select></label>
+            <label>{tr('Flange type','Tipo de flange')}<select className="block w-full border rounded p-2" value={fabrication.flangeMm} onChange={e=>updateFabrication({flangeMm:Number(e.target.value) as TdcFabricationSettings['flangeMm']})}>{[20,25,30,35].map(p=><option key={p} value={p}>TDC {p}</option>)}</select></label>
+            <label>{tr('Module length (mm)','Comprimento de fabricação (mm)')}<input className="block w-full border rounded p-2" type="number" min="100" max="6000" value={fabrication.moduleLengthMm} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=100&&v<=6000)updateFabrication({moduleLengthMm:v});}}/></label>
+            <label>{tr('Material','Material')}<select className="block w-full border rounded p-2" value={fabrication.material} onChange={e=>updateFabrication({material:e.target.value as TdcFabricationSettings['material']})}><option value="galvanized">{tr('Galvanized steel','Aço galvanizado')}</option><option value="stainless">{tr('Stainless steel','Aço inoxidável')}</option><option value="aluminum">{tr('Aluminum','Alumínio')}</option></select></label>
+          </div>
+          <p className="text-xs text-amber-800 bg-amber-50 rounded p-2">{tr('Preliminary straight rectangular duct geometry only. Pressure classes are user specifications, not verified construction ratings. Sheet thickness, reinforcement, sealing and fitting fabrication require validated construction tables. Flange length is formed edge length, not separate purchased profile.','Estimativa geométrica preliminar apenas de dutos retangulares retos. As classes de pressão são especificações do usuário, não classificações construtivas verificadas. Espessuras, reforços, vedação e fabricação de conexões exigem tabelas construtivas validadas. O comprimento de flange representa bordas conformadas, não perfil comprado separadamente.')}</p>
+          <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead className="bg-slate-100"><tr>{[tr('Section','Trecho'),tr('Pressure (Pa)','Pressão (Pa)'),tr('Length (m)','Comprimento (m)'),tr('Pieces','Peças'),tr('Net sheet area (m²)','Área líquida de chapa (m²)'),tr('Formed flange edges (m)','Bordas de flange (m)'),tr('Corners (pcs)','Cantoneiras (un.)')].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>
+          {fabricationRows.map(({sec,spec,pieces,area,flange,corners})=><tr key={sec.id} className="border-b"><td className="p-2">{sec.name}</td><td className="p-2"><select className="border rounded p-1" value={settings.tdcBySection?.[sec.id]?.pressurePa ?? ''} onChange={e=>{const next={...settings.tdcBySection};if(e.target.value==='')delete next[sec.id];else next[sec.id]={...spec,pressurePa:Number(e.target.value) as TdcFabricationSettings['pressurePa']};onUpdateSettings({...settings,tdcBySection:next});}}><option value="">{tr('Default','Padrão')} ({fabrication.pressurePa})</option>{pressureClasses.map(p=><option key={p} value={p}>{p}</option>)}</select></td><td>{fmt(sec.lengthM)}</td><td>{pieces}</td><td>{fmt(area)}</td><td>{fmt(flange)}</td><td>{corners}</td></tr>)}
+          </tbody></table></div>
+          {fabricationRows.length===0 && <p className="text-xs text-slate-500">{tr('No rectangular duct sections available.','Nenhum trecho de duto retangular disponível.')}</p>}
+          <h3 className="font-semibold text-sm">{tr('Totals by pressure class','Totais por classe de pressão')}</h3>
+          <div className="overflow-x-auto"><table className="w-full text-xs text-left"><thead><tr>{[tr('Class (Pa)','Classe (Pa)'),tr('Length (m)','Comprimento (m)'),tr('Sheet area (m²)','Área de chapa (m²)'),tr('Flange edges (m)','Bordas de flange (m)'),tr('Corners','Cantoneiras')].map(h=><th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{pressureClasses.map(p=>{const rows=fabricationRows.filter(r=>r.spec.pressurePa===p);return <tr key={p} className="border-t"><td className="p-2">{p}</td><td>{fmt(rows.reduce((a,r)=>a+r.sec.lengthM,0))}</td><td>{fmt(rows.reduce((a,r)=>a+r.area,0))}</td><td>{fmt(rows.reduce((a,r)=>a+r.flange,0))}</td><td>{rows.reduce((a,r)=>a+r.corners,0)}</td></tr>;})}</tbody></table></div>
+        </>}
+      </section>
       {/* Hidden file input for logo upload */}
       <input
         ref={fileInputRef}
@@ -236,7 +270,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
               </span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              EndyFlowCalc Design Report
+              {tr('EndyFlowCalc Design Report','EndyFlowCalc — Memorial de cálculo e quantitativos')}
             </h1>
             <p className="text-xs text-slate-500">
               Customizable HVAC ductwork &amp; hydronic piping engineering report, technical schedules, and Bill of Quantities (BOQ).
@@ -446,7 +480,7 @@ export const BoqReportTab: React.FC<BoqReportTabProps> = ({ language = 'en',
                 HVAC &amp; Hydronic Engineering Specification
               </div>
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                EndyFlowCalc Design Report
+                {tr('EndyFlowCalc Design Report','EndyFlowCalc — Memorial de cálculo e quantitativos')}
               </h2>
               <div className="text-xs text-slate-300 mt-1 max-w-2xl">
                 Air Duct Friction &amp; Hydronic Head Loss Calculations · SMACNA Gauge Verification · Bill of Quantities
