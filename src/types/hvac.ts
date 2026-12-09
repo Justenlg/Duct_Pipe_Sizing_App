@@ -235,7 +235,7 @@ export interface ReportOutputOptions {
   location?: string;
 }
 
-export type HvacSystemKind = 'supply' | 'return' | 'exhaust' | 'fresh_air' | 'chilled_water' | 'hot_water' | 'other';
+export type HvacSystemKind = 'supply' | 'return' | 'exhaust' | 'fresh_air' | 'chilled_water' | 'chilled_water_supply' | 'chilled_water_return' | 'hot_water' | 'other';
 export interface HvacSystemRecord {
   id: string;
   tag: string;
