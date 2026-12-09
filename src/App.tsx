@@ -158,6 +158,7 @@ export default function App() {
 
         {activeTab === 'pipesizer' && (
           <PipeSizerTab
+          language={language}
             key={`pipe-${calcResetKey}`}
             unitSystem={unitSystem}
             installationType={installationType}
@@ -167,6 +168,7 @@ export default function App() {
 
         {activeTab === 'network' && (
           <NetworkBuilderTab
+          language={language}
             unitSystem={unitSystem}
             installationType={installationType}
             ductSections={ductSections}
@@ -180,6 +182,7 @@ export default function App() {
 
         {activeTab === 'boq' && (
           <BoqReportTab
+          language={language}
             unitSystem={unitSystem}
             ductSections={ductSections}
             pipeSections={pipeSections}
@@ -190,6 +193,7 @@ export default function App() {
 
         {activeTab === 'clear' && (
           <ClearInputsTab
+          language={language}
             unitSystem={unitSystem}
             ductSections={ductSections}
             setDuctSections={setDuctSections}
@@ -233,12 +237,13 @@ export default function App() {
 
       {/* Engineering Standards and Formulas Modal */}
       <EngineeringDocsModal
+          language={language}
         isOpen={showDocsModal}
         onClose={() => setShowDocsModal(false)}
       />
 
       {/* Offline Connectivity Status Toast */}
-      <OfflineIndicator />
+      <OfflineIndicator language={language} />
 
       {/* Mobile Bottom Navigation Dock (5 clean tabs, no APK button) */}
       <MobileBottomNav
