@@ -1430,7 +1430,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   <span className="font-bold text-blue-900 text-xs">
                     Input User Custom Duct Equipment / Certified Device
                   </span>
-                  <span className="text-[11px] text-blue-700 font-mono">
+                  <span className="text-[11px] text-black font-mono">
                     Current Duct Velocity Pressure Pv = {aerodynamicResult.velocityPressurePa.toFixed(1)} Pa
                   </span>
                 </div>
