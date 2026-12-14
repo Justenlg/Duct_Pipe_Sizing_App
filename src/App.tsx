@@ -167,7 +167,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'network' && <RevitImportPanel language={language} />}
+        <div hidden={activeTab !== 'revit'}><RevitImportPanel language={language} /></div>
         {activeTab === 'network' && (
           <NetworkBuilderTab
           language={language}
