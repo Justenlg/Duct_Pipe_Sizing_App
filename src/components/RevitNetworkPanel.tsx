@@ -131,15 +131,15 @@ function LinearLoss({network:n,model,pt,selected,onSelect,storageKey}:{storageKe
  const routes=n.routes.map((r,i)=>{const rs=rows.filter(x=>r.path.some((k,j)=>k===x.s.from&&r.path[j+1]===x.s.to));const calculated=rs.filter(x=>x.loss!==null),missing=rs.filter(x=>['geometry','data'].includes(x.reason)).length,excluded=rs.filter(x=>x.reason==='excluded').length;return {r,i,loss:calculated.length&&missing===0?calculated.reduce((a,x)=>a+x.loss!,0):null,missing,excluded,count:calculated.length};});
  const [catalog,setCatalog,catalogError]=useProjectValue<Record<string,{maker:string;model:string;source:string;flow:string;pa:string;unit:'Pa'|'mmCa'}>>(storageKey+'.catalog',{});
  type Product={id:string;category:string;maker:string;model:string;size:string;source:string;points:string;unit:'Pa'|'mmCa'};
- const storageKey='jflow.manufacturer.library.v1';
- const [library,setLibrary]=useState<Product[]>(()=>{try{const x=JSON.parse(localStorage.getItem(storageKey)??'[]');return Array.isArray(x)?x.filter(p=>p&&['id','category','maker','model','size','source','points'].every(k=>typeof p[k]==='string')).map(p=>({...p,unit:p.unit==='mmCa'?'mmCa':'Pa'})):[];}catch{return [];}});
+ const libraryStorageKey='jflow.manufacturer.library.v1';
+ const [library,setLibrary]=useState<Product[]>(()=>{try{const x=JSON.parse(localStorage.getItem(libraryStorageKey)??'[]');return Array.isArray(x)?x.filter(p=>p&&['id','category','maker','model','size','source','points'].every(k=>typeof p[k]==='string')).map(p=>({...p,unit:p.unit==='mmCa'?'mmCa':'Pa'})):[];}catch{return [];}});
  const emptyProduct:Product={unit:'mmCa',id:'',category:'Air terminal',maker:'',model:'',size:'',source:'',points:''};
  const [draft,setDraft]=useState<Product>(emptyProduct);
  const [libraryError,setLibraryError]=useState('');
  const [choices,setChoices,choicesError]=useProjectValue<Record<string,string>>(storageKey+'.choices',{});
  const [interpolate,setInterpolate,interpolateError]=useProjectValue<Record<string,boolean>>(storageKey+'.interpolate',{});
  const parsePoints=(raw:string)=>{const lines=raw.trim().split(/\r?\n/);const points=lines.map(line=>{const a=line.trim().split(/\s*;\s*/);return a.length===2&&a.every(v=>v.trim()!=='')?a.map(v=>Number(v.replace(',','.'))):[NaN,NaN];}).sort((a,b)=>a[0]-b[0]);return points.every((p,i)=>p.every(Number.isFinite)&&p[0]>0&&p[1]>=0&&(!i||p[0]>points[i-1][0]))?points:[];};
- const persist=(next:Product[])=>{try{localStorage.setItem(storageKey,JSON.stringify(next));setLibrary(next);setLibraryError('');return true;}catch{setLibraryError(tr('Unable to save locally','Não foi possível salvar localmente'));return false;}};
+ const persist=(next:Product[])=>{try{localStorage.setItem(libraryStorageKey,JSON.stringify(next));setLibrary(next);setLibraryError('');return true;}catch{setLibraryError(tr('Unable to save locally','Não foi possível salvar localmente'));return false;}};
  const saveProduct=()=>{if(![draft.maker,draft.model,draft.size,draft.source].every(v=>v.trim())||!parsePoints(draft.points).length){setLibraryError(tr('Complete all fields and enter valid unique flow;pressure pairs','Preencha todos os campos e informe pares vazão;pressão válidos e únicos'));return;}const p={...draft,id:draft.id||crypto.randomUUID()};if(persist([...library.filter(x=>x.id!==p.id),p]))setDraft(emptyProduct);};
  const blank={unit:'mmCa' as const,maker:'',model:'',source:'',flow:'',pa:''};
  const entries=routes.flatMap(x=>{
