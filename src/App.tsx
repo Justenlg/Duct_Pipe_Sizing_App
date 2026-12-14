@@ -13,6 +13,7 @@ import {
   DEFAULT_APPROVAL_BLOCK,
   DEFAULT_REPORT_OPTIONS,
 } from './utils/exportBoq';
+import { RevitImportPanel } from './components/RevitImportPanel';
 import { Header, AppTab } from './components/Header';
 import { DuctulatorTab } from './components/DuctulatorTab';
 import { PipeSizerTab } from './components/PipeSizerTab';
@@ -166,6 +167,7 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'network' && <RevitImportPanel language={language} />}
         {activeTab === 'network' && (
           <NetworkBuilderTab
           language={language}
