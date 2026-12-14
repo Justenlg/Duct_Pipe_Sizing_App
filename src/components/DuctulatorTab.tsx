@@ -289,10 +289,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
         }
       }
     }
-    if (frictionLocked && best.length) {
-      const minError = Math.abs(best[0].friction - lockedFrictionPaM);
-      return best.map(c => ({...c, feasible: c.feasible && Math.abs(c.friction - lockedFrictionPaM) <= minError + 1e-9}));
-    }
+    // Friction lock ranks candidates without disabling valid alternatives.
     return best;
   }, [velocityLocked, airflowM3h, shape, airProps, roughnessMm, lockedVelocityMs, frictionLocked, lockedFrictionPaM, dimensionIncrement, velocityHeight, velocityHeightLocked, dimensionPriority, velocityTolerance]);
   const referenceDiameterM = Math.sqrt(4 * requiredAreaM2 / Math.PI);
@@ -914,7 +911,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                 {velocitySize?.feasible === false && <div role="alert" className="text-red-700 font-semibold">No valid commercial size. Network export disabled.</div>}
                 {frictionLocked && velocitySize && <div className="text-xs space-y-1">
                   <div>{tr("Friction deviation","Desvio da perda de carga")}: {(velocitySize.friction-lockedFrictionPaM).toFixed(3)} Pa/m ({((velocitySize.friction/lockedFrictionPaM-1)*100).toFixed(2)}%)</div>
-                  {Math.abs(velocitySize.friction-lockedFrictionPaM)>1e-9 && <div className="text-amber-700">{tr("Exact target unavailable with current commercial sizes. Closest result selected; actual friction may be above or below target.","Valor exato indisponível nas dimensões comerciais atuais. Selecionado o resultado mais próximo, acima ou abaixo do valor fixado.")}</div>}
+                  {Math.abs(velocitySize.friction-lockedFrictionPaM)>1e-9 && <div className="text-amber-700">{tr("Selected size differs from the fixed target. Actual friction may be above or below target.","A dimensão selecionada difere do valor fixado. A perda de carga real pode estar acima ou abaixo da referência.")}</div>}
                 </div>}
                 <div className="overflow-x-auto">
                   <div className="font-semibold mb-1">{tr("Recommended and alternative sizes", "Dimensões recomendadas e alternativas")}</div>
@@ -927,7 +924,7 @@ export const DuctulatorTab: React.FC<DuctulatorTabProps> = ({
                   </table>
                   <button type="button" onClick={() => setSelectedVelocitySize(null)} className="text-blue-700 underline mt-1">{tr("Use automatic recommendation", "Usar recomendação automática")}</button>
                 </div>
-                <div className="text-slate-500">{tr("With friction locked, commercial sizes are ranked by absolute friction deviation. Only the closest candidates are selectable. Otherwise velocity and geometry priorities apply. Darcy-Weisbach uses hydraulic diameter and actual velocity.","Com a perda de carga bloqueada, as dimensões comerciais são classificadas pelo desvio absoluto da perda de carga. Apenas as mais próximas são selecionáveis. Caso contrário, aplicam-se as prioridades de velocidade e geometria. Darcy-Weisbach utiliza diâmetro hidráulico e velocidade real.")}</div>
+                <div className="text-slate-500">{tr("With friction locked, commercial sizes are ranked by absolute friction deviation. All valid displayed candidates are selectable; automatic recommendation remains the closest. Otherwise velocity and geometry priorities apply. Darcy-Weisbach uses hydraulic diameter and actual velocity.","Com a perda de carga bloqueada, as dimensões comerciais são classificadas pelo desvio absoluto da perda de carga. Todas as alternativas válidas exibidas são selecionáveis; a recomendação automática continua sendo a mais próxima. Caso contrário, aplicam-se as prioridades de velocidade e geometria. Darcy-Weisbach utiliza diâmetro hidráulico e velocidade real.")}</div>
               </div>
             )}
             {shape === 'round' ? (
