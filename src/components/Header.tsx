@@ -18,7 +18,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 
-export type AppTab = 'ductulator' | 'pipesizer' | 'network' | 'boq' | 'standards' | 'clear';
+export type AppTab = 'ductulator' | 'pipesizer' | 'network' | 'boq' | 'standards' | 'clear' | 'revit';
 
 interface HeaderProps {
   language?: 'en' | 'pt-BR';
@@ -66,6 +66,10 @@ export const Header: React.FC<HeaderProps> = ({
       badge: tr("Multi-branch", "Multirramais"),
       icon: Network,
       title: 'Combined HVAC & Hydronic Network Flow System',
+    },
+    {
+      id: 'revit' as const,
+      name: tr('Revit Integration','Integração Revit'), badge: 'BIM', icon: Building2, title: 'Revit Fabrication audit',
     },
     {
       id: 'boq' as const,
