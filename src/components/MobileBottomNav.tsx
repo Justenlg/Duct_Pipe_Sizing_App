@@ -5,7 +5,7 @@
 
 import React from 'react';
 import {
-  Wind,
+  Wind, Building2,
   Droplets,
   Network,
   FileSpreadsheet,
@@ -45,6 +45,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       icon: Network,
     },
     {
+      id: 'revit' as const, label: 'Revit', sublabel: 'BIM', icon: Building2,
+    },
+    {
       id: 'boq' as const,
       label: tr("Report", "Relatório"),
       sublabel: tr("Design/BOQ", "Projeto/quantitativos"),
@@ -64,7 +67,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 shadow-2xl px-1 pt-1 pb-safe"
       style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 8px), 8px)' }}
     >
-      <div className="grid grid-cols-5 items-center justify-around">
+      <div className="grid grid-cols-6 items-center justify-around">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
