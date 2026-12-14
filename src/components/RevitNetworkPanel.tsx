@@ -34,23 +34,6 @@ function NetworkDiagram({network:n,selected,pt}:{network:ReturnType<typeof analy
  for(const s of n.segments){const a=children.get(s.from)??[];a.push(s.to);children.set(s.from,a);}
  const queue=[root];for(const a of queue)for(const b of children.get(a)??[]){if(!depth.has(b)){depth.set(b,depth.get(a)!+1);queue.push(b);}}
  let leaf=0;for(const a of [...queue].reverse()){const cs=(children.get(a)??[]).map(k=>positions.get(k)).filter((v):v is {x:number;y:number}=>!!v);positions.set(a,{x:55+depth.get(a)!*95,y:cs.length?cs.reduce((v,p)=>v+p.y,0)/cs.length:45+leaf++*65});}
- const elbowPath=(from:string,to:string):string|undefined=>{
- const id=Number(from.split(':')[0]);if(id!==Number(to.split(':')[0]))return;
- const e=elements.get(id),family=(parts.get(id)?.family??'')+' '+(e?.family??'');
- if(!/elbow|curva|bend|joelho/i.test(family)||e?.connectors.length!==2)return;
- const p=e.connectors.find(c=>String(c.id)===from.split(':')[1]),q=e.connectors.find(c=>String(c.id)===to.split(':')[1]);if(!p||!q)return;
- const good=(v:number[])=>v?.length===3&&v.every(Number.isFinite);
- if(![p.originMm,q.originMm,p.axisZ,q.axisZ].every(good))return;
- const dot=(a:number[],b:number[])=>a.reduce((sum,v,i)=>sum+v*b[i],0),norm=(a:number[])=>Math.hypot(...a);
- const u0=p.axisZ.map(v=>-v),v0=q.axisZ.map(v=>-v),nu=norm(u0),nv=norm(v0);if(nu<1e-8||nv<1e-8)return;
- const u=u0.map(v=>v/nu),v=v0.map(x=>x/nv),d=q.originMm.map((x,i)=>x-p.originMm[i]),uv=dot(u,v),den=1-uv*uv;if(den<1e-6)return;
- const t=(dot(d,u)-uv*dot(d,v))/den,w=(uv*dot(d,u)-dot(d,v))/den;if(t<=0||w<=0)return;
- const c=p.originMm.map((x,i)=>x+t*u[i]),c2=q.originMm.map((x,i)=>x+w*v[i]);if(norm(c.map((x,i)=>x-c2[i]))>Math.max(2,norm(d)*.01))return;
- const angle=Math.acos(Math.max(-1,Math.min(1,-uv))),k=4/3*Math.tan(angle/4)/Math.tan(angle/2);
- const p1=p.originMm.map((x,i)=>x+u[i]*t*k),p2=q.originMm.map((x,i)=>x+v[i]*w*k);
- const screen=(x:number[])=>{const z=project(x);return [450+(z[0]-(minX+Math.max(...xs))/2)*scale,265+(z[1]-(minY+Math.max(...ys))/2)*scale].join(' ');};
- return 'M '+screen(p.originMm)+' C '+screen(p1)+' '+screen(p2)+' '+screen(q.originMm);
- };
  const route=n.routes.find(r=>String(r.terminal)===selected),active=(a:string,b:string)=>!route||route.path.some((k,i)=>k===a&&route.path[i+1]===b);
  const w=Math.max(500,...[...positions.values()].map(p=>p.x+85)),h=Math.max(130,leaf*65+35);
  return <div className="my-3"><p className="text-xs">{pt?'Diagrama topológico esquemático — sem escala física':'Schematic topology — not to physical scale'}</p><div className="overflow-auto border rounded bg-white"><svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={pt?'Rede de dutos':'Duct network'}>{n.segments.map((s,i)=>{const a=positions.get(s.from),b=positions.get(s.to);if(!a||!b)return null;const on=active(s.from,s.to);return <g key={i} opacity={on?1:.18}><path d={`M${a.x} ${a.y} H${(a.x+b.x)/2} V${b.y} H${b.x}`} fill="none" stroke={s.flowM3h===0?'#94a3b8':selected?'#b91c1c':'#475569'} strokeWidth={3} strokeDasharray={s.kind==='virtual'?'5 4':undefined}/>{s.kind!=='physical'&&s.flowM3h!==null&&<text x={(a.x+b.x)/2} y={Math.min(a.y,b.y)-5} fontSize="10" fill="#334155" textAnchor="middle">{Math.round(s.flowM3h*100)/100}</text>}</g>})}{[...positions].map(([k,p])=><g key={k}><circle cx={p.x} cy={p.y} r={k===root?7:4} fill={k===root?'#b91c1c':'#64748b'}/><title>{k}</title>{k===root&&<text x={p.x} y={p.y-13} textAnchor="middle" fontSize="11" fill="#172033">{n.tag}</text>}{n.routes.some(r=>r.path[r.path.length-1]===k)&&<text x={p.x+8} y={p.y+4} fontSize="10" fill="#172033">{k.split(':')[0]}</text>}</g>)}</svg></div><p className="text-xs">{pt?'Valores em m³/h; linha tracejada = associação virtual.':'Values in m³/h; dashed line = virtual association.'}</p></div>;
@@ -71,6 +54,23 @@ function GeometryDiagram({network:n,model,candidates,selected,pt,closed}:{networ
  if(!coords.size)return <p>{pt?'Coordenadas indisponíveis':'Coordinates unavailable'}</p>;
  const xs=[...coords.values()].map(v=>v[0]),ys=[...coords.values()].map(v=>v[1]),minX=Math.min(...xs),minY=Math.min(...ys),scale=Math.min(760/Math.max(1,Math.max(...xs)-minX),420/Math.max(1,Math.max(...ys)-minY));
  const pos=(k:string)=>{const v=coords.get(k);return v?{x:450+(v[0]-(minX+Math.max(...xs))/2)*scale,y:265+(v[1]-(minY+Math.max(...ys))/2)*scale}:undefined;};
+ const elbowPath=(from:string,to:string):string|undefined=>{
+ const id=Number(from.split(':')[0]);if(id!==Number(to.split(':')[0]))return;
+ const e=elements.get(id),family=(parts.get(id)?.family??'')+' '+(e?.family??'');
+ if(!/elbow|curva|bend|joelho/i.test(family)||!e||!Array.isArray(e.connectors)||e.connectors.length!==2)return;
+ const p=e.connectors.find(c=>String(c.id)===from.split(':')[1]),q=e.connectors.find(c=>String(c.id)===to.split(':')[1]);if(!p||!q)return;
+ const good=(v:number[])=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+ if(![p.originMm,q.originMm,p.axisZ,q.axisZ].every(good))return;
+ const dot=(a:number[],b:number[])=>a.reduce((sum,v,i)=>sum+v*b[i],0),norm=(a:number[])=>Math.hypot(...a);
+ const u0=p.axisZ.map(v=>-v),v0=q.axisZ.map(v=>-v),nu=norm(u0),nv=norm(v0);if(nu<1e-8||nv<1e-8)return;
+ const u=u0.map(v=>v/nu),v=v0.map(x=>x/nv),d=q.originMm.map((x,i)=>x-p.originMm[i]),uv=dot(u,v),den=1-uv*uv;if(den<1e-6)return;
+ const t=(dot(d,u)-uv*dot(d,v))/den,w=(uv*dot(d,u)-dot(d,v))/den;if(t<=0||w<=0)return;
+ const c=p.originMm.map((x,i)=>x+t*u[i]),c2=q.originMm.map((x,i)=>x+w*v[i]);if(norm(c.map((x,i)=>x-c2[i]))>Math.max(2,norm(d)*.01))return;
+ const angle=Math.acos(Math.max(-1,Math.min(1,-uv))),k=4/3*Math.tan(angle/4)/Math.tan(angle/2);
+ const p1=p.originMm.map((x,i)=>x+u[i]*t*k),p2=q.originMm.map((x,i)=>x+v[i]*w*k);
+ const screen=(x:number[])=>{const z=project(x);return [450+(z[0]-(minX+Math.max(...xs))/2)*scale,265+(z[1]-(minY+Math.max(...ys))/2)*scale].join(' ');};
+ return 'M '+screen(p.originMm)+' C '+screen(p1)+' '+screen(p2)+' '+screen(q.originMm);
+ };
  const route=n.routes.find(r=>String(r.terminal)===selected),active=(a:string,b:string)=>!route||route.path.some((k,i)=>k===a&&route.path[i+1]===b);
  const occupied:{x:number;y:number;w:number;h:number}[]=[];const seen=new Map<string,string>();const planLabels:{x:number;y:number;w:number;h:number;mx:number;my:number;label:string[]}[]=[];const obstacles=n.segments.filter(s=>s.kind!=='physical').flatMap(s=>{const a=pos(s.from),b=pos(s.to);return a&&b?[{x:Math.min(a.x,b.x)-10,y:Math.min(a.y,b.y)-10,w:Math.abs(a.x-b.x)+20,h:Math.abs(a.y-b.y)+20}]:[];});
  const root=n.segments[0]?.from,system=n.segments.map(s=>parts.get(Number(s.from.split(':')[0]))?.comments).find(Boolean)?.trim().toUpperCase(),color=({'RENOVAÇÃO':'#e4d3db','EXAUSTÃO':'#fdc4af','INSUFLAMENTO':'#b2ffd7','RETORNO':'#f5b8f8'} as Record<string,string>)[system??'']??'#64748b';
